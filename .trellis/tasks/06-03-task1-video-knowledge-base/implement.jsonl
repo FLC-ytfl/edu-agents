@@ -1,0 +1,5 @@
+{"file": ".trellis/spec/backend/index.md", "reason": "Backend spec index for Task1 pipeline implementation."}
+{"file": ".trellis/spec/backend/directory-structure.md", "reason": "Directory and module layout guidance for new backend code."}
+{"file": ".trellis/spec/backend/error-handling.md", "reason": "Error handling guidance for pipeline failures and retries."}
+{"file": ".trellis/spec/backend/quality-guidelines.md", "reason": "Quality guidance for maintainable backend code."}
+{"file": ".trellis/tasks/06-03-task1-video-knowledge-base/research/local-environment-and-index.md", "reason": "Task1 environment, dependency, OCR, and index decisions."}
