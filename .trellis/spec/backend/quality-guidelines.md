@@ -119,6 +119,59 @@ result, _ = self._local.engine(str(frame_path))
 ```
 </spec-entry>
 
+<spec-entry category="quality" keywords="qa,llm,judge,jsonl,resume,api,cli" date="2026-06-04" source="edu_agents/qa/cli.py:23">
+## QA Evaluation CLI Must Be Resumable and Non-Sensitive
+
+### 1. Scope / Trigger
+- Trigger: Any backend command that runs LLM-based QA, multi-agent orchestration, or LLM-as-a-Judge evaluation.
+
+### 2. Signatures
+- `python -m edu_agents qa-baseline [--limit N] [--output PATH]`.
+- `python -m edu_agents qa-ours [--limit N] [--index PATH] [--segments PATH]`.
+- `python -m edu_agents qa-judge [--judge-models A,B] [--summary PATH]`.
+- `python -m edu_agents qa-run [--limit N] [--output-dir PATH]`.
+- Core functions: `run_baseline(...)`, `run_ours(...)`, `run_judge(...)`.
+
+### 3. Contracts
+- Read API URL/key only from `API.md` at runtime; never copy secrets into docs, tests, task files, or committed outputs.
+- Write model outputs to `qa-results/` or caller-provided paths; default output directories must be git-ignored.
+- Each JSONL record needs stable identifiers: `question_id`, `system`, `model` or `answer_model`, and `judge_model` when applicable.
+- Resume logic must skip successful records and retry failed records.
+- Judge input must use the same reference context for baseline and ours and must not include ours-only internal trace.
+
+### 4. Validation & Error Matrix
+- Network/API failure -> append an error JSONL record with model, question id, and error text; do not abort the whole batch.
+- Missing baseline/ours answer before judging -> append a judge error record instead of crashing.
+- Invalid judge JSON or missing scores -> record an error and exclude it from summary averages.
+- Existing successful key -> skip without another API call.
+
+### 5. Good/Base/Bad Cases
+- Good: Unit tests use fake LLM clients and assert resume behavior.
+- Base: Real API smoke tests may run when policy permits.
+- Bad: Unit tests require network or real API credentials.
+- Bad: Writing API keys or full API config into result JSONL.
+
+### 6. Tests Required
+- Dataset size/distribution test for the fixed question set.
+- Fake LLM tests for baseline and ours output records.
+- Judge summary test for all score dimensions.
+- Resume test showing a second run writes zero duplicate successful answers.
+
+### 7. Wrong vs Correct
+#### Wrong
+```python
+result = client.chat(model, messages)
+path.write_text(result)
+```
+
+#### Correct
+```python
+record = safe_call(lambda: baseline_answer(client, model, question))
+record.update({"question_id": question.id, "system": "baseline", "model": model})
+append_jsonl(output_path, record)
+```
+</spec-entry>
+
 ---
 
 ## Testing Requirements
