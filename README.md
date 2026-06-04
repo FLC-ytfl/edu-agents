@@ -66,7 +66,7 @@ Task1 将 `./video` 中的短篇理科教学视频处理为结构化知识库，
 .\.venv\Scripts\python.exe -m edu_agents qa-judge --limit 1
 ```
 
-`qa-ours` 使用 4 个 agent：问题分析/改写、定位器、苏格拉底式回答、检查员。Judge 使用同一份参考视频上下文对 baseline 和 ours 做 4 维评分。
+`qa-ours` 使用 4 个 agent：问题分析/改写、定位器、苏格拉底式回答、检查员。回答会先引导学生思考，再基于视频上下文给出解释解答。Judge 使用同一份参考视频上下文对 baseline 和 ours 做 4 维评分。
 
 Task2 模块结构见 `docs/task2-architecture.md`，prompt 设计说明见 `docs/task2-prompts.md`。
 
@@ -82,6 +82,6 @@ Task2 模块结构见 `docs/task2-architecture.md`，prompt 设计说明见 `doc
 `./qa-results` 中会生成：
 
 * `baseline.jsonl`：baseline 回答。
-* `ours.jsonl`：多智能体回答和 trace。
-* `judgments.jsonl`：多模型 judge 明细。
+* `ours.jsonl`：多智能体回答，仅保留题目、答案和评测关键字段。
+* `judgments.jsonl`：多模型 judge 分数、理由和状态。
 * `summary.json`：baseline 与 ours 的聚合评分。

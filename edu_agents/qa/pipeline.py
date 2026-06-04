@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
 from .agents import baseline_answer, ours_answer
 from .dataset import load_questions
 from .models import LLMClient, StudentQuestion
-from .persistence import append_jsonl, completed_keys, result_key
+from .persistence import append_jsonl, completed_keys, read_jsonl, result_key, write_jsonl
 from .utils import now_iso, safe_call
 
 
@@ -28,6 +27,7 @@ def run_baseline(
         record.update(_base_answer_record(question, "baseline", model))
         append_jsonl(output_path, record)
         results.append(record)
+    write_jsonl(output_path, _compact_answer_records(read_jsonl(output_path)))
     return results
 
 
@@ -62,6 +62,7 @@ def run_ours(
         record.update(_base_answer_record(question, "ours", model))
         append_jsonl(output_path, record)
         results.append(record)
+    write_jsonl(output_path, _compact_answer_records(read_jsonl(output_path)))
     return results
 
 
@@ -71,6 +72,21 @@ def _base_answer_record(question: StudentQuestion, system: str, model: str) -> d
         "question_id": question.id,
         "system": system,
         "model": model,
-        "question": asdict(question),
+        "subject": question.subject,
+        "video_title": question.video_title,
+        "knowledge_point": question.knowledge_point,
+        "question": question.question,
         "created_at": now_iso(),
     }
+
+
+def _compact_answer_records(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    compacted: dict[str, dict[str, Any]] = {}
+    for item in records:
+        key = str(item.get("key") or "")
+        if not key:
+            continue
+        previous = compacted.get(key)
+        if previous is None or previous.get("status") != "ok" or item.get("status") == "ok":
+            compacted[key] = item
+    return list(compacted.values())

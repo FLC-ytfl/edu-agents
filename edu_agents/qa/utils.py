@@ -9,14 +9,17 @@ from typing import Any
 
 def parse_json_object(text: str) -> dict[str, Any]:
     try:
-        return json.loads(text)
+        parsed = json.loads(text)
+        return parsed if isinstance(parsed, dict) else {}
     except json.JSONDecodeError:
-        match = re.search(r"\{.*\}", text, flags=re.DOTALL)
-        if match:
+        decoder = json.JSONDecoder()
+        for match in re.finditer(r"\{", text, flags=re.DOTALL):
             try:
-                return json.loads(match.group(0))
+                parsed, _ = decoder.raw_decode(text[match.start() :])
             except json.JSONDecodeError:
-                pass
+                continue
+            if isinstance(parsed, dict):
+                return parsed
     return {}
 
 
@@ -32,8 +35,12 @@ def safe_call(func: Callable[[], dict[str, Any]]) -> dict[str, Any]:
     try:
         return func()
     except Exception as exc:
-        return {"status": "error", "answer": "", "trace": {}, "error": str(exc)}
+        return {"status": "error", "answer": "", "error": public_error(str(exc))}
 
 
 def now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def public_error(error: str) -> str:
+    return re.sub(r"https?://\S+", "[redacted-url]", error)

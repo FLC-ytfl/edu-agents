@@ -172,6 +172,58 @@ append_jsonl(output_path, record)
 ```
 </spec-entry>
 
+<spec-entry category="quality" keywords="qa,jsonl,results,retry,redaction,tutor-answer,judge" date="2026-06-04" source="edu_agents/qa/pipeline.py:30">
+## QA Result JSONL Must Stay Compact, Non-Sensitive, and Teaching-Useful
+
+### 1. Scope / Trigger
+- Trigger: Any backend QA command writes answer or judge records to JSONL, retries failed LLM/API calls, or changes the `ours` tutoring response contract.
+
+### 2. Signatures
+- Answer runners: `run_baseline(...) -> list[dict[str, Any]]`, `run_ours(...) -> list[dict[str, Any]]`.
+- Judge runner: `run_judge(...) -> dict[str, Any]`.
+- Compaction helpers: `_compact_answer_records(records)`, `_compact_judgments(judgments)`.
+
+### 3. Contracts
+- `baseline.jsonl` and `ours.jsonl` records keep only stable judging fields: `key`, `question_id`, `system`, `model`, `subject`, `video_title`, `knowledge_point`, `question`, `answer`, `status`, `created_at`, and optional sanitized `error`.
+- `ours.jsonl` must not include internal `trace`, retrieved `knowledge`, raw context, retrieval hits, or agent intermediate state.
+- `judgments.jsonl` keeps judge metadata, `scores`, `reason`, `status`, and sanitized `error`; it must not include raw judge responses or API/provider URLs.
+- Retry runs append while running, then compact output by stable key before returning. Successful records beat error records for the same key.
+- If an `ours` answer fails inspection twice but has an explanation answer, keep that answer and mark `status="needs_review"` instead of replacing it with a hint-only fallback.
+
+### 4. Validation & Error Matrix
+- Failed answer API call -> append sanitized error and retry on the next run.
+- Failed judge API call or invalid judge JSON -> append sanitized judge error and exclude it from summary averages.
+- Retried key later succeeds -> final compacted JSONL keeps the success and removes duplicate failures.
+- Missing answer later becomes available -> compacted judgments must drop stale `Missing successful answer` records with empty `answer_model`.
+- URL, API key, raw response, trace, knowledge, context, or retrieval appears in QA result files -> result schema has regressed.
+
+### 5. Good/Base/Bad Cases
+- Good: `qa-ours` retries only failed answers, compacts to one answer record per `question_id|system|model`, and every non-error `ours` record contains an answer students can learn from.
+- Base: A judge model can still fail due provider limits, but the failure is a sanitized record and does not stop other models.
+- Bad: Keeping both an old failed record and a later successful record in the final JSONL.
+- Bad: Replacing a failed-inspection tutor answer with a generic "go watch this segment" hint that does not answer the student's question.
+
+### 6. Tests Required
+- Regression tests must assert answer records do not contain `trace`.
+- Regression tests must assert judge records do not contain raw model responses.
+- Parser tests should cover JSON surrounded by extra model text and non-dict JSON such as `null`.
+- Resume tests must verify a second run writes no duplicate successful answer records.
+
+### 7. Wrong vs Correct
+#### Wrong
+```python
+record["trace"] = full_agent_state
+append_jsonl(output_path, record)
+```
+
+#### Correct
+```python
+record.update(_base_answer_record(question, "ours", model))
+append_jsonl(output_path, record)
+write_jsonl(output_path, _compact_answer_records(read_jsonl(output_path)))
+```
+</spec-entry>
+
 ---
 
 ## Testing Requirements

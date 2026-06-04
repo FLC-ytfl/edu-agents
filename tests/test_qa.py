@@ -9,6 +9,7 @@ from edu_agents.qa.dataset import load_questions
 from edu_agents.qa.evaluation import run_judge
 from edu_agents.qa.pipeline import run_baseline, run_ours
 from edu_agents.qa.retrieval import retrieve_context
+from edu_agents.qa.utils import parse_json_object
 
 
 class FakeLLM:
@@ -35,13 +36,34 @@ class FakeLLM:
         if "苏格拉底式回答 agent" in system:
             return json.dumps(
                 {
-                    "answer": "先想一想视频里压力不变时，老师让你观察哪个面积？如果面积变小，单位面积承受的压力会怎样？",
+                    "answer": "先想一想视频里压力不变时，老师让你观察哪个面积？视频里的关键是：压强表示单位面积上受到的压力。压力相同时，受力面积变小，单位面积分到的压力就变大，所以压强变大。",
                     "cited_segment_ids": ["v1_s0002"],
                 },
                 ensure_ascii=False,
             )
         if "检查员 agent" in system:
             return json.dumps({"passed": True, "issues": [], "revision_instructions": ""}, ensure_ascii=False)
+        if "LLM-as-a-Judge" in system and model == "flat-judge":
+            return json.dumps(
+                {
+                    "context_grounding": 8,
+                    "correctness": 8,
+                    "socratic_guidance": 8,
+                    "difficulty_fit": 8,
+                    "reason": "回答可以用于评测。",
+                },
+                ensure_ascii=False,
+            )
+        if "LLM-as-a-Judge" in system and model == "text-judge":
+            return "\n".join(
+                [
+                    "context_grounding: 8",
+                    "correctness: 8",
+                    "socratic_guidance: 8",
+                    "difficulty_fit: 8",
+                    "reason: 回答可以用于评测。",
+                ]
+            )
         if "LLM-as-a-Judge" in system:
             return json.dumps(
                 {
@@ -70,6 +92,11 @@ class QaTests(unittest.TestCase):
 
         self.assertEqual([segment.segment_id for segment in context], ["v1_s0001", "v1_s0002", "v1_s0003"])
 
+    def test_parse_json_object_ignores_surrounding_text(self):
+        parsed = parse_json_object('说明 {not json} ```json\n{"scores": {"correctness": 8}}\n``` 结束')
+        self.assertEqual(parsed["scores"]["correctness"], 8)
+        self.assertEqual(parse_json_object("null"), {})
+
     def test_baseline_and_ours_resume_outputs(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -87,8 +114,9 @@ class QaTests(unittest.TestCase):
             ours_record = json.loads(ours_path.read_text(encoding="utf-8").splitlines()[0])
 
         self.assertEqual(ours_record["status"], "ok")
-        self.assertIn("analysis", ours_record["trace"])
-        self.assertEqual(ours_record["trace"]["locator"]["selected_segment_ids"], ["v1_s0002"])
+        self.assertEqual(ours_record["question"], "为什么面积小压强大？")
+        self.assertIn("所以压强变大", ours_record["answer"])
+        self.assertNotIn("trace", ours_record)
 
     def test_judge_scores_baseline_and_ours(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -105,7 +133,7 @@ class QaTests(unittest.TestCase):
 
             summary = run_judge(
                 client,
-                ["fake-judge"],
+                ["fake-judge", "flat-judge", "text-judge"],
                 dataset_path,
                 baseline_path,
                 ours_path,
@@ -115,8 +143,10 @@ class QaTests(unittest.TestCase):
                 segments_path,
             )
             self.assertTrue(summary_path.exists())
+            judgment = json.loads(judgments_path.read_text(encoding="utf-8").splitlines()[0])
+            self.assertNotIn("raw", judgment)
 
-        self.assertEqual(summary["systems"]["baseline"]["count"], 1)
+        self.assertEqual(summary["systems"]["baseline"]["count"], 3)
         self.assertEqual(summary["systems"]["ours"]["averages"]["overall"], 8.0)
 
     def _build_kb(self, root):

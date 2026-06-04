@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -20,7 +19,7 @@ def baseline_answer(client: LLMClient, model: str, question: StudentQuestion) ->
         ],
         temperature=0.2,
     )
-    return {"status": "ok", "answer": content, "trace": {"prompt": "baseline_direct"}}
+    return {"status": "ok", "answer": content}
 
 
 def ours_answer(
@@ -45,30 +44,22 @@ def ours_answer(
     draft = tutor_answer(client, model, question, selected)
     inspection = inspect_answer(client, model, question, selected, draft["answer"])
     final_answer = draft["answer"]
-    revision: dict[str, Any] | None = None
-    final_inspection = inspection
     status = "ok"
 
     if not inspection.get("passed", False):
         revision = tutor_answer(client, model, question, selected, inspection.get("revision_instructions", ""))
         final_answer = revision["answer"]
-        final_inspection = inspect_answer(client, model, question, selected, final_answer)
-        if not final_inspection.get("passed", False):
-            final_answer = conservative_answer(question, selected)
-            status = "conservative"
+        second_inspection = inspect_answer(client, model, question, selected, final_answer)
+        if not second_inspection.get("passed", False):
+            if final_answer.strip():
+                status = "needs_review"
+            else:
+                final_answer = conservative_answer(question, selected)
+                status = "conservative"
 
     return {
         "status": status,
         "answer": final_answer,
-        "trace": {
-            "analysis": analysis,
-            "retrieval": [asdict(segment) for segment in candidates],
-            "locator": locator,
-            "draft": draft,
-            "inspection": inspection,
-            "revision": revision,
-            "final_inspection": final_inspection,
-        },
     }
 
 
@@ -218,6 +209,7 @@ def conservative_answer(question: StudentQuestion, context: list[ContextSegment]
         "我只能依据当前检索到的视频片段给你一个保守提示。"
         f"请先回到《{first.title}》约 {first.start:.1f}-{first.end:.1f} 秒的位置，"
         "观察老师先强调了哪个条件；再想一想：如果这个条件改变，结论还会成立吗？"
+        "基于当前片段，可以先按视频里的关键条件解释，不要扩展到片段外的知识。"
     )
 
 

@@ -11,8 +11,8 @@ Task2 代码按职责拆分在 `edu_agents/qa/` 包内，避免把多智能体�
 * `retrieval.py`：复用 Task1 SQLite FTS5 检索，并扩展同视频邻近片段。
 * `prompts.py`：baseline、4 个 agent 和 judge 的 prompt。
 * `agents.py`：问题分析、定位器、回答者、检查员的单步逻辑。
-* `pipeline.py`：baseline 和 ours 批量运行、JSONL 续跑。
-* `evaluation.py`：LLM-as-a-Judge 与 summary 聚合。
+* `pipeline.py`：baseline 和 ours 批量运行、JSONL 续跑和按 key 压缩。
+* `evaluation.py`：LLM-as-a-Judge、失败重试后的 judgment 压缩与 summary 聚合。
 * `persistence.py`：JSONL 读写、稳定 key 和续跑判断。
 * `cli.py`：Task2 CLI 参数注册和命令分发。
 
