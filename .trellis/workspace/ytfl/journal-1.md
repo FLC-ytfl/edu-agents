@@ -40,3 +40,38 @@
 ### Next Steps
 
 - None - task complete
+
+
+## Session 2: Task2 多智能体 QA 评测
+
+**Date**: 2026-06-04
+**Task**: Task2 多智能体 QA 评测
+**Branch**: `main`
+
+### Summary
+
+完成 Task2 多智能体 QA 流水线、真实 API 对比评测、ours 回答策略修正、结果 JSONL 精简与 QA 评测规范沉淀。
+
+### Main Changes
+
+(Add details)
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `0b5fafb` | (see git log) |
+| `13f56bb` | (see git log) |
+| `0d84fb1` | (see git log) |
+
+### Testing
+
+- [OK] (Add test results)
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete
