@@ -1,0 +1,7 @@
+# Init
+API.md
+video/
+knowledge base/
+.venv/
+__pycache__/
+*.py[cod]
