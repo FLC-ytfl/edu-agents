@@ -722,6 +722,10 @@ def main(argv: list[str] | None = None) -> int:
     doctor_parser.add_argument("--video-dir", type=Path, default=Path("video"))
     doctor_parser.add_argument("--api-file", type=Path, default=Path("API.md"))
 
+    from .qa.cli import add_qa_parsers, handle_qa_command
+
+    add_qa_parsers(subparsers)
+
     args = parser.parse_args(argv)
     try:
         if args.command == "build":
@@ -746,6 +750,8 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(search_index(args.index, args.query, args.limit), ensure_ascii=False, indent=2))
         elif args.command == "doctor":
             print(json.dumps(run_doctor(args.video_dir, args.api_file), ensure_ascii=False, indent=2))
+        elif handle_qa_command(args):
+            pass
         return 0
     except Exception as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

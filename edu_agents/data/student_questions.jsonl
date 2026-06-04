@@ -1,0 +1,24 @@
+{"id":"math-01","subject":"数学","video_title":"数轴","knowledge_point":"数轴上的大小关系","question":"为什么数轴上右边的数就比左边大？","expected_query":"数轴 右边 左边 大小"}
+{"id":"math-02","subject":"数学","video_title":"数轴","knowledge_point":"数轴原点与方向","question":"我不明白 0 在数轴上有什么作用，它只是原点吗？","expected_query":"数轴 0 原点 正方向"}
+{"id":"math-03","subject":"数学","video_title":"有理数的概念","knowledge_point":"有理数范围","question":"整数和分数都叫有理数，为什么小数也能算进去？","expected_query":"有理数 整数 分数 小数"}
+{"id":"math-04","subject":"数学","video_title":"有理数的概念","knowledge_point":"有理数判断","question":"怎么判断一个数是不是有理数？","expected_query":"判断 有理数 整数 分数"}
+{"id":"math-05","subject":"数学","video_title":"正数与负数","knowledge_point":"相反意义的量","question":"负数为什么可以表示相反意义的量？","expected_query":"负数 相反意义的量"}
+{"id":"math-06","subject":"数学","video_title":"正数与负数","knowledge_point":"正负数应用","question":"如果收入是正数，那支出为什么可以写成负数？","expected_query":"收入 支出 正数 负数"}
+{"id":"math-07","subject":"数学","video_title":"相反数","knowledge_point":"相反数定义","question":"相反数是不是就是符号不同，大小完全一样？","expected_query":"相反数 符号 不同"}
+{"id":"math-08","subject":"数学","video_title":"绝对值","knowledge_point":"绝对值意义","question":"为什么负数的绝对值会变成正数？","expected_query":"负数 绝对值 正数 距离"}
+{"id":"physics-01","subject":"物理","video_title":"压强的定义、公式、单位、估算","knowledge_point":"压强与受力面积","question":"为什么同样的压力，受力面积越小压强越大？","expected_query":"压力 受力面积 压强"}
+{"id":"physics-02","subject":"物理","video_title":"压强的定义、公式、单位、估算","knowledge_point":"压强公式","question":"压强公式 p=F/S 里的 F 和 S 分别要看什么？","expected_query":"压强 公式 F S"}
+{"id":"physics-03","subject":"物理","video_title":"帕斯卡定律","knowledge_point":"帕斯卡定律","question":"帕斯卡定律为什么说液体能把压强向各个方向传递？","expected_query":"帕斯卡定律 液体 压强 各个方向"}
+{"id":"physics-04","subject":"物理","video_title":"摩擦力及其分类","knowledge_point":"摩擦力分类","question":"滑动摩擦力和静摩擦力到底怎么区分？","expected_query":"滑动摩擦力 静摩擦力 区分"}
+{"id":"physics-05","subject":"物理","video_title":"摩擦力及其分类","knowledge_point":"摩擦力利弊","question":"为什么有时候摩擦力有害，有时候又必须要有？","expected_query":"摩擦力 有害 有益"}
+{"id":"physics-06","subject":"物理","video_title":"液体压强大小比较","knowledge_point":"液体深度与压强","question":"为什么液体越深压强越大？","expected_query":"液体 深度 压强 越深越大"}
+{"id":"physics-07","subject":"物理","video_title":"液体压强大小比较","knowledge_point":"液体压强比较","question":"比较液体压强时，我总分不清深度和容器形状哪个重要。","expected_query":"液体压强 比较 深度 容器形状"}
+{"id":"physics-08","subject":"物理","video_title":"连通器的定义及其特点","knowledge_point":"连通器液面特点","question":"连通器里的液面为什么最后会一样高？","expected_query":"连通器 液面 一样高"}
+{"id":"chemistry-01","subject":"化学","video_title":"催化剂","knowledge_point":"催化剂定义","question":"催化剂参加反应吗？为什么反应前后质量和性质好像不变？","expected_query":"催化剂 反应前后 质量 性质 不变"}
+{"id":"chemistry-02","subject":"化学","video_title":"催化剂","knowledge_point":"二氧化锰催化作用","question":"二氧化锰在过氧化氢制氧气里到底起什么作用？","expected_query":"二氧化锰 过氧化氢 制氧气 催化剂"}
+{"id":"chemistry-03","subject":"化学","video_title":"加热高锰酸钾制氧气","knowledge_point":"制氧气实验装置","question":"加热高锰酸钾制氧气时为什么试管口要略向下倾斜？","expected_query":"高锰酸钾 制氧气 试管口 向下倾斜"}
+{"id":"chemistry-04","subject":"化学","video_title":"加热高锰酸钾制氧气","knowledge_point":"氧气收集方法","question":"为什么收集氧气可以用排水法？","expected_query":"氧气 收集 排水法"}
+{"id":"chemistry-05","subject":"化学","video_title":"化学性质和物理性质","knowledge_point":"性质分类","question":"怎么区分化学性质和物理性质？","expected_query":"化学性质 物理性质 区分"}
+{"id":"chemistry-06","subject":"化学","video_title":"氧气的化学性质和用途","knowledge_point":"氧气支持燃烧","question":"氧气能支持燃烧是不是说明氧气本身会燃烧？","expected_query":"氧气 支持燃烧 本身 燃烧"}
+{"id":"chemistry-07","subject":"化学","video_title":"氧气的化学性质和用途","knowledge_point":"铁丝燃烧实验","question":"为什么铁丝在氧气里燃烧要先放一点水或沙？","expected_query":"铁丝 氧气 燃烧 水 沙"}
+{"id":"chemistry-08","subject":"化学","video_title":"简单仪器","knowledge_point":"量筒读数","question":"量筒读数为什么要视线与凹液面最低处相平？","expected_query":"量筒 读数 凹液面 最低处 视线"}

@@ -48,6 +48,28 @@ Task1 将 `./video` 中的短篇理科教学视频处理为结构化知识库，
 .\.venv\Scripts\python.exe -m edu_agents search "压强"
 ```
 
+## Task2 多智能体问答评测
+
+默认读取 `API.md` 调用模型，使用固定学生问题数据集 `edu_agents/data/student_questions.jsonl`。结果写入 `qa-results/`，该目录默认不提交。
+
+运行完整 baseline、ours 和 LLM-as-a-Judge：
+
+```powershell
+.\.venv\Scripts\python.exe -m edu_agents qa-run --limit 1
+```
+
+分步运行：
+
+```powershell
+.\.venv\Scripts\python.exe -m edu_agents qa-baseline --limit 1
+.\.venv\Scripts\python.exe -m edu_agents qa-ours --limit 1
+.\.venv\Scripts\python.exe -m edu_agents qa-judge --limit 1
+```
+
+`qa-ours` 使用 4 个 agent：问题分析/改写、定位器、苏格拉底式回答、检查员。Judge 使用同一份参考视频上下文对 baseline 和 ours 做 4 维评分。
+
+Task2 模块结构见 `docs/task2-architecture.md`，prompt 设计说明见 `docs/task2-prompts.md`。
+
 ## 输出
 
 `./knowledge base` 中会生成：
@@ -56,3 +78,10 @@ Task1 将 `./video` 中的短篇理科教学视频处理为结构化知识库，
 * `manifest.json`：构建元数据和失败记录。
 * `index.sqlite`：SQLite FTS5 全文索引。
 * `frames/`：按片段抽取的关键帧。
+
+`./qa-results` 中会生成：
+
+* `baseline.jsonl`：baseline 回答。
+* `ours.jsonl`：多智能体回答和 trace。
+* `judgments.jsonl`：多模型 judge 明细。
+* `summary.json`：baseline 与 ours 的聚合评分。

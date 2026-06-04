@@ -2,6 +2,7 @@
 API.md
 video/
 knowledge base/
+qa-results/
 .venv/
 __pycache__/
 *.py[cod]
