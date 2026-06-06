@@ -224,6 +224,58 @@ write_jsonl(output_path, _compact_answer_records(read_jsonl(output_path)))
 ```
 </spec-entry>
 
+<spec-entry category="quality" keywords="report,aggregate-artifacts,latex,qa-results,non-sensitive,cli" date="2026-06-06" source="edu_agents/report/cli.py:15">
+## Report CLI Must Publish Aggregate Artifacts, Not Raw Model Outputs
+
+### 1. Scope / Trigger
+- Trigger: Any backend command that turns QA or judge outputs into report-ready files, LaTeX snippets, tables, figures, or research-report deliverables.
+
+### 2. Signatures
+- CLI signature: `python -m edu_agents report --baseline <baseline.jsonl> --ours <ours.jsonl> --judgments <judgments.jsonl> --output-dir <dir>`.
+- CLI registration boundary: `edu_agents/report/cli.py::add_report_parser(subparsers)`.
+- Runtime boundary: `edu_agents/report/cli.py::handle_report_command(args) -> bool`.
+- Analysis function: `edu_agents/report/analysis.py::analyze_results(...) -> dict[str, Any]`.
+- Artifact writer: `edu_agents/report/analysis.py::write_analysis_artifacts(analysis, output_dir) -> dict[str, str]`.
+
+### 3. Contracts
+- Report commands may read ignored runtime outputs such as `qa-results/**`, but committed report artifacts must be aggregate or summary-level.
+- Allowed committed artifacts: aggregate JSON, CSV score tables, failure-case summaries, Markdown summaries, LaTeX data snippets, report source, report PDF, and report figures.
+- Forbidden committed artifacts: API keys, API URLs, full `API.md`, raw provider responses, internal agent traces, full retrieved context dumps, and large raw answer/judge JSONL outputs.
+- `report-data.tex` must be generated from the same aggregate analysis used by CSV/Markdown outputs so LaTeX reports do not drift from computed numbers.
+- Failed or missing judge records must be counted explicitly instead of silently disappearing from the report.
+
+### 4. Validation & Error Matrix
+- Missing successful judgment -> include it in coverage/limitations and keep report generation running.
+- Invalid score payload -> count as failed judgment and exclude from averages.
+- Raw model output appears in committed report artifacts -> report schema has leaked sensitive or bulky runtime data.
+- LaTeX report references hard-coded metrics that differ from generated analysis -> replace hard-coded metrics with `report-data.tex` macros.
+
+### 5. Good/Base/Bad Cases
+- Good: `report` reads `qa-results/full-real/*.jsonl`, writes `reports/task3/generated/analysis.json`, CSV summaries, and `report-data.tex`, then LaTeX reports consume those generated metrics.
+- Base: A report can include a small curated failure-case table derived from raw outputs.
+- Bad: Committing full `baseline.jsonl`, `ours.jsonl`, or `judgments.jsonl` just so the report can be reproduced.
+- Bad: Manually typing headline numbers into multiple `.tex` files.
+
+### 6. Tests Required
+- Unit tests assert system summaries, failure-case ranking, missing/failed judgment counts, and artifact file creation.
+- CLI smoke test should verify `python -m edu_agents report --help` registers.
+- Report builds should compile with `xelatex` when LaTeX deliverables are part of the task.
+- Sensitive-field scan should cover committed report directories when they are generated from runtime outputs.
+
+### 7. Wrong vs Correct
+#### Wrong
+```python
+# Commit raw judge records so LaTeX can read every model response.
+shutil.copytree("qa-results/full-real", "reports/task3/raw-results")
+```
+
+#### Correct
+```python
+analysis = analyze_results(dataset, baseline, ours, judgments)
+write_analysis_artifacts(analysis, Path("reports/task3/generated"))
+```
+</spec-entry>
+
 ---
 
 ## Testing Requirements
