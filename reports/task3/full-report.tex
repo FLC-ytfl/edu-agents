@@ -1,0 +1,175 @@
+\documentclass[UTF8,zihao=-4]{ctexart}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{float}
+
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=blue}
+\definecolor{BoxBlue}{RGB}{37,99,235}
+\definecolor{BoxGreen}{RGB}{22,101,52}
+\definecolor{BoxOrange}{RGB}{194,65,12}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{2em}
+\emergencystretch=2em
+
+\input{generated/report-data.tex}
+
+\newcommand{\promptcard}[6]{
+  \begin{center}
+  \fbox{\begin{minipage}{0.92\linewidth}
+  {\large\bfseries #1}\par
+  \vspace{0.3em}
+  \textbf{目标：}#2\par
+  \textbf{输入：}#3\par
+  \textbf{输出：}#4\par
+  \textbf{关键约束：}#5\par
+  \textbf{设计理由：}#6
+  \end{minipage}}
+  \end{center}
+}
+
+\title{教学视频多智能体问答系统：工程实现与实验分析报告}
+\author{edu-agents 项目}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{项目概述}
+
+本项目面向学生观看理科教学视频时产生的知识点疑问，构建一个基于视频上下文的多智能体问答系统。系统目标不是直接给出脱离学习过程的标准答案，而是在视频证据约束下进行启发式解释：先引导学生回忆关键条件，再给出必要的概念、公式或实验步骤说明。
+
+Task1 已将 15 个数学、物理、化学短视频处理为结构化知识库；Task2 已实现 baseline 直接回答、Ours 多智能体问答以及 LLM-as-a-Judge 自动评测。Task3 在前两项基础上补齐报告链路：复核缺失评测、生成聚合分析产物、制作系统流程图，并形成可编译的 LaTeX 报告。
+
+\section{系统工程链路}
+
+系统总流程如图 \ref{fig:system-flow} 所示。上层展示从教学视频到知识库、问答对比和自动评测的主流程；下层展开 Ours 系统的四个 agent 链路。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/system-flow-v1.png}
+  \caption{教学视频多智能体问答系统流程图}
+  \label{fig:system-flow}
+\end{figure}
+
+\subsection{知识库构建}
+
+知识库构建入口位于 \texttt{edu\_agents/knowledge\_base.py}。流程包括视频发现、Whisper 语音转写、FFmpeg 关键帧抽取、多模态视觉分析或 OCR 兜底，以及 SQLite FTS5 全文索引构建。最终产物包括片段级 \texttt{segments.jsonl}、构建元数据 \texttt{manifest.json}、索引 \texttt{index.sqlite} 和关键帧目录。
+
+\subsection{问答与评测}
+
+问答模块位于 \texttt{edu\_agents/qa/}。Baseline 直接调用回答模型，不注入视频上下文；Ours 通过问题分析/改写、定位器、苏格拉底式回答和检查员四个 agent 逐步生成回答。评测阶段使用多个 judge 模型，在同一份参考视频上下文下，对 baseline 与 Ours 回答进行四维评分。
+
+\section{多智能体设计}
+
+Ours 使用轻量函数编排而非重型 agent 框架，核心原因是本项目的首要目标是可复现实验：每个步骤输入输出明确、JSON 可解析、失败可记录、结果可续跑。
+
+\begin{itemize}
+  \item 问题分析/改写 agent：将学生自然语言问题改写为检索友好的短查询，并识别学科、知识点和困惑类型。
+  \item 定位器 agent：在检索候选片段中选择最能支撑回答的时间戳证据。
+  \item 苏格拉底式回答 agent：基于定位片段先提出引导问题，再给出解释性解答。
+  \item 检查员 agent：校验回答是否贴合视频、是否幻觉、难度是否合适、是否满足启发式要求。
+\end{itemize}
+
+\section{实验设置}
+
+实验数据集包含 24 个固定学生问题，数学、物理、化学各 8 题。回答模型为 \texttt{Qwen3.6-35B-A3B}。自动评测采用 4 个 judge 模型，对上下文贴合、正确性、启发性和难度适配四个维度分别给出 1--10 分。
+
+本报告使用的评测链路会先补跑缺失 judge 记录。补跑后仍无法获得的评分不参与均分，但会作为实验限制记录。当前自动分析产物显示，预期评分数为 \TaskThreeExpectedJudgments，成功评分数为 \TaskThreeSuccessfulJudgments，仍未解决评分数为 \TaskThreeUnresolvedJudgments。
+
+\section{总体结果}
+
+表 \ref{tab:overall} 展示 baseline 与 Ours 的总体对比。Ours 整体均分为 \TaskThreeOursOverall，baseline 整体均分为 \TaskThreeBaselineOverall。Ours 在上下文贴合和启发性两个维度的提升最明显：上下文贴合从 \TaskThreeBaselineGrounding 提升到 \TaskThreeOursGrounding，启发性从 \TaskThreeBaselineGuidance 提升到 \TaskThreeOursGuidance。
+
+\begin{table}[H]
+\centering
+\caption{系统总体评分对比}
+\label{tab:overall}
+\begin{tabular}{lccc}
+\toprule
+系统 & 上下文贴合 & 启发性 & Overall \\
+\midrule
+Baseline & \TaskThreeBaselineGrounding & \TaskThreeBaselineGuidance & \TaskThreeBaselineOverall \\
+Ours & \TaskThreeOursGrounding & \TaskThreeOursGuidance & \TaskThreeOursOverall \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{失败案例分析}
+
+失败案例采用宽松分析口径：选取 Ours 问题级平均分最低的前 5 个问题作为主体，同时关注相对 baseline 退步、单维度短板和 judge 缺失记录。表 \ref{tab:failure} 给出自动分析生成的失败案例池。
+
+\begin{table}[H]
+\centering
+\caption{Ours 低分前 5 案例}
+\label{tab:failure}
+\small
+\begin{tabular}{rlllrrrl}
+\toprule
+排名 & 问题ID & 学科 & 知识点 & Ours & Baseline & 差值 & 最弱维度 \\
+\midrule
+\TaskThreeFailureRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+从案例结构看，Ours 的薄弱点通常不是基本正确性，而是定位证据和启发式回答之间的配合不够稳定。当定位器选中的片段不能充分覆盖学生问题的核心条件时，回答 agent 会倾向于给出一般性解释；检查员虽然能约束明显幻觉，但对“解释是否足够贴近该视频的教学路径”仍不够敏感。
+
+另一个重要限制是 judge 覆盖率。多模型评测能降低单一 judge 偏差，但也增加了调用失败概率。报告链路因此将失败/缺失记录透明保留，并在聚合结果中区分成功评分数和未解决评分数。
+
+\section{优化方向}
+
+\begin{enumerate}
+  \item 增强定位器的证据选择能力：在 FTS 命中之外引入更稳定的片段排序特征，例如同视频连续窗口、标题匹配和视觉文本覆盖度。
+  \item 提升检查员的教学路径敏感性：检查 prompt 不只判断是否正确，还要判断回答是否沿用视频中的讲解顺序和示例。
+  \item 引入失败案例驱动的 prompt 回归测试：将低分前 5 案例固化为回归集，后续每次修改 agent prompt 都重新评估。
+  \item 改进 judge 续跑策略：对失败 judge 记录增加模型级统计和局部重试报告，减少手工排查成本。
+\end{enumerate}
+
+\appendix
+\section{Prompt 设计附录}
+
+\promptcard
+{问题分析/改写 Agent}
+{把学生自然语言问题转换为检索友好的结构化查询。}
+{学生问题、学科线索、知识点线索。}
+{JSON：学科、知识点列表、困惑类型、短查询列表。}
+{不回答问题，只服务于后续检索；输出必须可解析。}
+{学生问题常带口语化表达，先改写能降低关键词检索漏召回风险。}
+
+\promptcard
+{定位器 Agent}
+{从候选视频片段中选择最能支撑回答的时间戳证据。}
+{问题分析结果、FTS 检索片段、同视频邻近片段。}
+{JSON：选中片段 ID、定位理由。}
+{优先选择与问题直接相关、时间连续、含公式或实验条件的片段。}
+{检索负责召回，模型负责相关性筛选，使证据选择兼顾可复现和语义判断。}
+
+\promptcard
+{苏格拉底式回答 Agent}
+{基于视频证据生成启发式解释回答。}
+{学生问题、定位片段、定位理由。}
+{JSON：学生可见回答、引用片段 ID。}
+{先引导思考，再给必要解释；不能编造视频外事实。}
+{仅提问不能解决疑惑，直接灌输又不符合启发性要求，因此采用“引导 + 最小充分解释”。}
+
+\promptcard
+{检查员 Agent}
+{校验回答是否贴合视频、是否幻觉、难度是否合适、是否启发学生。}
+{学生问题、候选回答、引用片段。}
+{JSON：是否通过、问题列表、修订建议。}
+{未通过只触发有限修订，避免无限循环。}
+{检查员用于降低回答漂移风险，同时保证评测流程可以结束。}
+
+\promptcard
+{LLM-as-a-Judge}
+{在统一参考上下文下公平评分 baseline 与 Ours。}
+{学生问题、参考视频上下文、待评回答。}
+{JSON：四个评分维度和简短理由。}
+{不接收 Ours 内部 trace，避免对 Ours 产生额外信息偏置。}
+{同证据评分能让 baseline 与 Ours 对比更公平，四维评分能拆解提升来自哪里。}
+
+\end{document}

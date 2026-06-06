@@ -1,0 +1,25 @@
+﻿question_id,subject,video_title,knowledge_point,baseline_overall,ours_overall,delta_overall,ours_weakest_dimension,unresolved_judgments,question
+math-01,数学,数轴,数轴上的大小关系,6.0,7.5,1.5,socratic_guidance,0,为什么数轴上右边的数就比左边大？
+math-02,数学,数轴,数轴原点与方向,7.25,9.062,1.812,socratic_guidance,0,我不明白 0 在数轴上有什么作用，它只是原点吗？
+math-03,数学,有理数的概念,有理数范围,7.0,9.312,2.312,socratic_guidance,0,整数和分数都叫有理数，为什么小数也能算进去？
+math-04,数学,有理数的概念,有理数判断,7.438,7.625,0.187,socratic_guidance,0,怎么判断一个数是不是有理数？
+math-05,数学,正数与负数,相反意义的量,6.188,7.0,0.812,context_grounding,0,负数为什么可以表示相反意义的量？
+math-06,数学,正数与负数,正负数应用,7.188,8.688,1.5,socratic_guidance,0,如果收入是正数，那支出为什么可以写成负数？
+math-07,数学,相反数,相反数定义,7.375,9.688,2.313,socratic_guidance,0,相反数是不是就是符号不同，大小完全一样？
+math-08,数学,绝对值,绝对值意义,6.438,8.875,2.437,context_grounding,0,为什么负数的绝对值会变成正数？
+physics-01,物理,压强的定义、公式、单位、估算,压强与受力面积,7.875,9.625,1.75,socratic_guidance,0,为什么同样的压力，受力面积越小压强越大？
+physics-02,物理,压强的定义、公式、单位、估算,压强公式,6.812,8.938,2.126,socratic_guidance,0,压强公式 p=F/S 里的 F 和 S 分别要看什么？
+physics-03,物理,帕斯卡定律,帕斯卡定律,5.0,5.312,0.312,context_grounding,0,帕斯卡定律为什么说液体能把压强向各个方向传递？
+physics-04,物理,摩擦力及其分类,摩擦力分类,7.438,9.25,1.812,socratic_guidance,0,滑动摩擦力和静摩擦力到底怎么区分？
+physics-05,物理,摩擦力及其分类,摩擦力利弊,6.625,8.562,1.937,context_grounding,0,为什么有时候摩擦力有害，有时候又必须要有？
+physics-06,物理,液体压强大小比较,液体深度与压强,5.562,8.875,3.313,socratic_guidance,0,为什么液体越深压强越大？
+physics-07,物理,液体压强大小比较,液体压强比较,6.812,8.75,1.938,socratic_guidance,0,比较液体压强时，我总分不清深度和容器形状哪个重要。
+physics-08,物理,连通器的定义及其特点,连通器液面特点,7.75,9.5,1.75,socratic_guidance,0,连通器里的液面为什么最后会一样高？
+chemistry-01,化学,催化剂,催化剂定义,7.75,7.5,-0.25,socratic_guidance,0,催化剂参加反应吗？为什么反应前后质量和性质好像不变？
+chemistry-02,化学,催化剂,二氧化锰催化作用,7.5,8.562,1.062,context_grounding,0,二氧化锰在过氧化氢制氧气里到底起什么作用？
+chemistry-03,化学,加热高锰酸钾制氧气,制氧气实验装置,5.938,8.5,2.562,context_grounding,0,加热高锰酸钾制氧气时为什么试管口要略向下倾斜？
+chemistry-04,化学,加热高锰酸钾制氧气,氧气收集方法,5.938,7.0,1.062,context_grounding,0,为什么收集氧气可以用排水法？
+chemistry-05,化学,化学性质和物理性质,性质分类,7.312,9.375,2.063,socratic_guidance,0,怎么区分化学性质和物理性质？
+chemistry-06,化学,氧气的化学性质和用途,氧气支持燃烧,7.438,9.25,1.812,socratic_guidance,0,氧气能支持燃烧是不是说明氧气本身会燃烧？
+chemistry-07,化学,氧气的化学性质和用途,铁丝燃烧实验,5.688,6.812,1.124,context_grounding,0,为什么铁丝在氧气里燃烧要先放一点水或沙？
+chemistry-08,化学,简单仪器,量筒读数,5.812,8.375,2.563,context_grounding,0,量筒读数为什么要视线与凹液面最低处相平？

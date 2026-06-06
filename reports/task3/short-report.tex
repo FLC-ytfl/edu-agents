@@ -1,0 +1,66 @@
+\documentclass[UTF8,zihao=-4]{ctexart}
+\usepackage[a4paper,margin=1.9cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{float}
+\pagestyle{plain}
+\setlength{\parskip}{0.25em}
+\setlength{\parindent}{0em}
+
+\input{generated/report-data.tex}
+
+\title{教学视频多智能体问答系统简短报告}
+\author{edu-agents 项目}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section*{系统目标}
+
+本项目构建面向理科教学视频的多智能体问答系统。学生提出知识点疑问后，系统结合视频时间戳、转写文本、视觉/OCR 信息和检索上下文，生成启发式回答。核心要求是回答贴合视频、避免幻觉，并通过苏格拉底式引导帮助学生思考。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\linewidth]{figures/system-flow-v1.png}
+  \caption{系统总流程与 Ours 多智能体链路}
+\end{figure}
+
+\section*{核心结果}
+
+实验包含 24 个固定学生问题，覆盖数学、物理、化学各 8 题。自动评测使用多模型 LLM-as-a-Judge，对上下文贴合、正确性、启发性和难度适配四个维度评分。补跑后，预期评分数为 \TaskThreeExpectedJudgments，成功评分数为 \TaskThreeSuccessfulJudgments。
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lccc}
+\toprule
+系统 & 上下文贴合 & 启发性 & Overall \\
+\midrule
+Baseline & \TaskThreeBaselineGrounding & \TaskThreeBaselineGuidance & \TaskThreeBaselineOverall \\
+Ours & \TaskThreeOursGrounding & \TaskThreeOursGuidance & \TaskThreeOursOverall \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+结果显示，Ours 整体均分为 \TaskThreeOursOverall，高于 baseline 的 \TaskThreeBaselineOverall。提升主要来自两点：定位器使回答更贴合视频上下文，苏格拉底式回答 agent 明显增强启发性。
+
+\section*{失败案例与优化方向}
+
+Ours 低分前 5 案例用于定位系统薄弱点。当前失败主要集中在证据定位和教学路径贴合：如果定位片段没有覆盖学生疑问的关键条件，回答会退化为一般性解释；检查员能发现明显问题，但对“是否沿视频讲解路径解释”仍需加强。
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{rllrr}
+\toprule
+排名 & 问题ID & 知识点 & Ours & 差值 \\
+\midrule
+\TaskThreeFailureShortRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+下一步优化应优先围绕低分案例建立回归集，增强定位器排序特征，并让检查员显式检查回答是否复用了视频中的教学顺序、公式条件和实验前提。
+
+\end{document}

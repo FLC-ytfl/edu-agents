@@ -1,0 +1,6 @@
+﻿rank,question_id,subject,video_title,knowledge_point,ours_overall,baseline_overall,delta_overall,ours_weakest_dimension,unresolved_judgments,question
+1,physics-03,物理,帕斯卡定律,帕斯卡定律,5.312,5.0,0.312,context_grounding,0,帕斯卡定律为什么说液体能把压强向各个方向传递？
+2,chemistry-07,化学,氧气的化学性质和用途,铁丝燃烧实验,6.812,5.688,1.124,context_grounding,0,为什么铁丝在氧气里燃烧要先放一点水或沙？
+3,math-05,数学,正数与负数,相反意义的量,7.0,6.188,0.812,context_grounding,0,负数为什么可以表示相反意义的量？
+4,chemistry-04,化学,加热高锰酸钾制氧气,氧气收集方法,7.0,5.938,1.062,context_grounding,0,为什么收集氧气可以用排水法？
+5,chemistry-01,化学,催化剂,催化剂定义,7.5,7.75,-0.25,socratic_guidance,0,催化剂参加反应吗？为什么反应前后质量和性质好像不变？

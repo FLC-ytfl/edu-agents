@@ -1,0 +1,841 @@
+{
+  "metadata": {
+    "generated_at": "2026-06-06T13:56:01Z",
+    "question_count": 24,
+    "systems": [
+      "baseline",
+      "ours"
+    ],
+    "judge_models": [
+      "gpt-5.5",
+      "Qwen3.7-Max",
+      "deepseek-v4-pro",
+      "kimi-k2.5"
+    ],
+    "score_dimensions": [
+      "context_grounding",
+      "correctness",
+      "socratic_guidance",
+      "difficulty_fit"
+    ],
+    "failure_count": 5
+  },
+  "system_summary": {
+    "baseline": {
+      "count": 96,
+      "context_grounding": 6.521,
+      "correctness": 9.323,
+      "socratic_guidance": 3.146,
+      "difficulty_fit": 8.031,
+      "overall": 6.755
+    },
+    "ours": {
+      "count": 96,
+      "context_grounding": 8.125,
+      "correctness": 9.156,
+      "socratic_guidance": 7.656,
+      "difficulty_fit": 8.719,
+      "overall": 8.414
+    }
+  },
+  "judge_coverage": {
+    "gpt-5.5": {
+      "ok": 48,
+      "error": 0,
+      "missing": 0
+    },
+    "Qwen3.7-Max": {
+      "ok": 48,
+      "error": 0,
+      "missing": 0
+    },
+    "deepseek-v4-pro": {
+      "ok": 48,
+      "error": 0,
+      "missing": 0
+    },
+    "kimi-k2.5": {
+      "ok": 48,
+      "error": 0,
+      "missing": 0
+    }
+  },
+  "question_scores": [
+    {
+      "question_id": "math-01",
+      "subject": "数学",
+      "video_title": "数轴",
+      "knowledge_point": "数轴上的大小关系",
+      "question": "为什么数轴上右边的数就比左边大？",
+      "baseline": {
+        "count": 4,
+        "context_grounding": 5.5,
+        "correctness": 8.75,
+        "socratic_guidance": 3.0,
+        "difficulty_fit": 6.75,
+        "overall": 6.0
+      },
+      "baseline_judge_count": 4,
+      "ours": {
+        "count": 4,
+        "context_grounding": 9.0,
+        "correctness": 9.25,
+        "socratic_guidance": 3.75,
+        "difficulty_fit": 8.0,
+        "overall": 7.5
+      },
+      "ours_judge_count": 4,
+      "delta_overall": 1.5,
+      "unresolved_judgments": 0,
+      "ours_weakest_dimension": "socratic_guidance"
+    },
+    {
+      "question_id": "math-02",
+      "subject": "数学",
+      "video_title": "数轴",
+      "knowledge_point": "数轴原点与方向",
+      "question": "我不明白 0 在数轴上有什么作用，它只是原点吗？",
+      "baseline": {
+        "count": 4,
+        "context_grounding": 8.75,
+        "correctness": 9.25,
+        "socratic_guidance": 3.0,
+        "difficulty_fit": 8.0,
+        "overall": 7.25
+      },
+      "baseline_judge_count": 4,
+      "ours": {
+        "count": 4,
+        "context_grounding": 9.5,
+        "correctness": 9.5,
+        "socratic_guidance": 8.0,
+        "difficulty_fit": 9.25,
+        "overall": 9.062
+      },
+      "ours_judge_count": 4,
+      "delta_overall": 1.812,
+      "unresolved_judgments": 0,
+      "ours_weakest_dimension": "socratic_guidance"
+    },
+    {
+      "question_id": "math-03",
+      "subject": "数学",
+      "video_title": "有理数的概念",
+      "knowledge_point": "有理数范围",
+      "question": "整数和分数都叫有理数，为什么小数也能算进去？",
+      "baseline": {
+        "count": 4,
+        "context_grounding": 7.75,
+        "correctness": 9.0,
+        "socratic_guidance": 3.75,
+        "difficulty_fit": 7.5,
+        "overall": 7.0
+      },
+      "baseline_judge_count": 4,
+      "ours": {
+        "count": 4,
+        "context_grounding": 9.75,
+        "correctness": 9.5,
+        "socratic_guidance": 8.75,
+        "difficulty_fit": 9.25,
+        "overall": 9.312
+      },
+      "ours_judge_count": 4,
+      "delta_overall": 2.312,
+      "unresolved_judgments": 0,
+      "ours_weakest_dimension": "socratic_guidance"
+    },
+    {
+      "question_id": "math-04",
+      "subject": "数学",
+      "video_title": "有理数的概念",
+      "knowledge_point": "有理数判断",
+      "question": "怎么判断一个数是不是有理数？",
+      "baseline": {
+        "count": 4,
+        "context_grounding": 8.5,
+        "correctness": 9.75,
+        "socratic_guidance": 3.5,
+        "difficulty_fit": 8.0,
+        "overall": 7.438
+      },
+      "baseline_judge_count": 4,
+      "ours": {
+        "count": 4,
+        "context_grounding": 9.25,
+        "correctness": 9.25,
+        "socratic_guidance": 4.0,
+        "difficulty_fit": 8.0,
+        "overall": 7.625
+      },
+      "ours_judge_count": 4,
+      "delta_overall": 0.187,
+      "unresolved_judgments": 0,
+      "ours_weakest_dimension": "socratic_guidance"
+    },
+    {
+      "question_id": "math-05",
+      "subject": "数学",
+      "video_title": "正数与负数",
+      "knowledge_point": "相反意义的量",
+      "question": "负数为什么可以表示相反意义的量？",
+      "baseline": {
+        "count": 4,
+        "context_grounding": 5.0,
+        "correctness": 9.0,
+        "socratic_guidance": 2.75,
+        "difficulty_fit": 8.0,
+        "overall": 6.188
+      },
+      "baseline_judge_count": 4,
+      "ours": {
+        "count": 4,
+        "context_grounding": 4.25,
+        "correctness": 8.25,
+        "socratic_guidance": 7.25,
+        "difficulty_fit": 8.25,
+        "overall": 7.0
+      },
+      "ours_judge_count": 4,
+      "delta_overall": 0.812,
+      "unresolved_judgments": 0,
+      "ours_weakest_dimension": "context_grounding"
+    },
+    {
+      "question_id": "math-06",
+      "subject": "数学",
+      "video_title": "正数与负数",
+      "knowledge_point": "正负数应用",
+      "question": "如果收入是正数，那支出为什么可以写成负数？",
+      "baseline": {
+        "count": 4,
+        "context_grounding": 7.25,
+        "correctness": 9.5,
+        "socratic_guidance": 3.5,
+        "difficulty_fit": 8.5,
+        "overall": 7.188
+      },
+      "baseline_judge_count": 4,
+      "ours": {
+        "count": 4,
+        "context_grounding": 8.5,
+        "correctness": 9.25,
+        "socratic_guidance": 8.25,
+        "difficulty_fit": 8.75,
+        "overall": 8.688
+      },
+      "ours_judge_count": 4,
+      "delta_overall": 1.5,
+      "unresolved_judgments": 0,
+      "ours_weakest_dimension": "socratic_guidance"
+    },
+    {
+      "question_id": "math-07",
+      "subject": "数学",
+      "video_title": "相反数",
+      "knowledge_point": "相反数定义",
+      "question": "相反数是不是就是符号不同，大小完全一样？",
+      "baseline": {
+        "count": 4,
+        "context_grounding": 9.0,
+        "correctness": 9.0,
+        "socratic_guidance": 2.75,
+        "difficulty_fit": 8.75,
+        "overall": 7.375
+      },
+      "baseline_judge_count": 4,
+      "ours": {
+        "count": 4,
+        "context_grounding": 10.0,
+        "correctness": 10.0,
+        "socratic_guidance": 8.75,
+        "difficulty_fit": 10.0,
+        "overall": 9.688
+      },
+      "ours_judge_count": 4,
+      "delta_overall": 2.313,
+      "unresolved_judgments": 0,
+      "ours_weakest_dimension": "socratic_guidance"
+    },
+    {
+      "question_id": "math-08",
+      "subject": "数学",
+      "video_title": "绝对值",
+      "knowledge_point": "绝对值意义",
+      "question": "为什么负数的绝对值会变成正数？",
+      "baseline": {
+        "count": 4,
+        "context_grounding": 4.75,
+        "correctness": 9.5,
+        "socratic_guidance": 3.25,
+        "difficulty_fit": 8.25,
+        "overall": 6.438
+      },
+      "baseline_judge_count": 4,
+      "ours": {
+        "count": 4,
+        "context_grounding": 8.25,
+        "correctness": 9.25,
+        "socratic_guidance": 9.0,
+        "difficulty_fit": 9.0,
+        "overall": 8.875
+      },
+      "ours_judge_count": 4,
+      "delta_overall": 2.437,
+      "unresolved_judgments": 0,
+      "ours_weakest_dimension": "context_grounding"
+    },
+    {
+      "question_id": "physics-01",
+      "subject": "物理",
+      "video_title": "压强的定义、公式、单位、估算",
+      "knowledge_point": "压强与受力面积",
+      "question": "为什么同样的压力，受力面积越小压强越大？",
+      "baseline": {
+        "count": 4,
+        "context_grounding": 9.0,
+        "correctness": 9.75,
+        "socratic_guidance": 4.25,
+        "difficulty_fit": 8.5,
+        "overall": 7.875
+      },
+      "baseline_judge_count": 4,
+      "ours": {
+        "count": 4,
+        "context_grounding": 10.0,
+        "correctness": 10.0,
+        "socratic_guidance": 9.0,
+        "difficulty_fit": 9.5,
+        "overall": 9.625
+      },
+      "ours_judge_count": 4,
+      "delta_overall": 1.75,
+      "unresolved_judgments": 0,
+      "ours_weakest_dimension": "socratic_guidance"
+    },
+    {
+      "question_id": "physics-02",
+      "subject": "物理",
+      "video_title": "压强的定义、公式、单位、估算",
+      "knowledge_point": "压强公式",
+      "question": "压强公式 p=F/S 里的 F 和 S 分别要看什么？",
+      "baseline": {
+        "count": 4,
+        "context_grounding": 6.5,
+        "correctness": 9.5,
+        "socratic_guidance": 3.0,
+        "difficulty_fit": 8.25,
+        "overall": 6.812
+      },
+      "baseline_judge_count": 4,
+      "ours": {
+        "count": 4,
+        "context_grounding": 9.0,
+        "correctness": 9.25,
+        "socratic_guidance": 8.25,
+        "difficulty_fit": 9.25,
+        "overall": 8.938
+      },
+      "ours_judge_count": 4,
+      "delta_overall": 2.126,
+      "unresolved_judgments": 0,
+      "ours_weakest_dimension": "socratic_guidance"
+    },
+    {
+      "question_id": "physics-03",
+      "subject": "物理",
+      "video_title": "帕斯卡定律",
+      "knowledge_point": "帕斯卡定律",
+      "question": "帕斯卡定律为什么说液体能把压强向各个方向传递？",
+      "baseline": {
+        "count": 4,
+        "context_grounding": 3.0,
+        "correctness": 8.5,
+        "socratic_guidance": 1.75,
+        "difficulty_fit": 6.75,
+        "overall": 5.0
+      },
+      "baseline_judge_count": 4,
+      "ours": {
+        "count": 4,
+        "context_grounding": 3.5,
+        "correctness": 6.25,
+        "socratic_guidance": 5.5,
+        "difficulty_fit": 6.0,
+        "overall": 5.312
+      },
+      "ours_judge_count": 4,
+      "delta_overall": 0.312,
+      "unresolved_judgments": 0,
+      "ours_weakest_dimension": "context_grounding"
+    },
+    {
+      "question_id": "physics-04",
+      "subject": "物理",
+      "video_title": "摩擦力及其分类",
+      "knowledge_point": "摩擦力分类",
+      "question": "滑动摩擦力和静摩擦力到底怎么区分？",
+      "baseline": {
+        "count": 4,
+        "context_grounding": 7.5,
+        "correctness": 9.0,
+        "socratic_guidance": 5.5,
+        "difficulty_fit": 7.75,
+        "overall": 7.438
+      },
+      "baseline_judge_count": 4,
+      "ours": {
+        "count": 4,
+        "context_grounding": 9.0,
+        "correctness": 9.75,
+        "socratic_guidance": 8.75,
+        "difficulty_fit": 9.5,
+        "overall": 9.25
+      },
+      "ours_judge_count": 4,
+      "delta_overall": 1.812,
+      "unresolved_judgments": 0,
+      "ours_weakest_dimension": "socratic_guidance"
+    },
+    {
+      "question_id": "physics-05",
+      "subject": "物理",
+      "video_title": "摩擦力及其分类",
+      "knowledge_point": "摩擦力利弊",
+      "question": "为什么有时候摩擦力有害，有时候又必须要有？",
+      "baseline": {
+        "count": 4,
+        "context_grounding": 6.75,
+        "correctness": 8.75,
+        "socratic_guidance": 3.0,
+        "difficulty_fit": 8.0,
+        "overall": 6.625
+      },
+      "baseline_judge_count": 4,
+      "ours": {
+        "count": 4,
+        "context_grounding": 8.25,
+        "correctness": 9.0,
+        "socratic_guidance": 8.25,
+        "difficulty_fit": 8.75,
+        "overall": 8.562
+      },
+      "ours_judge_count": 4,
+      "delta_overall": 1.937,
+      "unresolved_judgments": 0,
+      "ours_weakest_dimension": "context_grounding"
+    },
+    {
+      "question_id": "physics-06",
+      "subject": "物理",
+      "video_title": "液体压强大小比较",
+      "knowledge_point": "液体深度与压强",
+      "question": "为什么液体越深压强越大？",
+      "baseline": {
+        "count": 4,
+        "context_grounding": 3.25,
+        "correctness": 9.0,
+        "socratic_guidance": 2.5,
+        "difficulty_fit": 7.5,
+        "overall": 5.562
+      },
+      "baseline_judge_count": 4,
+      "ours": {
+        "count": 4,
+        "context_grounding": 8.75,
+        "correctness": 9.25,
+        "socratic_guidance": 8.5,
+        "difficulty_fit": 9.0,
+        "overall": 8.875
+      },
+      "ours_judge_count": 4,
+      "delta_overall": 3.313,
+      "unresolved_judgments": 0,
+      "ours_weakest_dimension": "socratic_guidance"
+    },
+    {
+      "question_id": "physics-07",
+      "subject": "物理",
+      "video_title": "液体压强大小比较",
+      "knowledge_point": "液体压强比较",
+      "question": "比较液体压强时，我总分不清深度和容器形状哪个重要。",
+      "baseline": {
+        "count": 4,
+        "context_grounding": 6.0,
+        "correctness": 9.75,
+        "socratic_guidance": 3.0,
+        "difficulty_fit": 8.5,
+        "overall": 6.812
+      },
+      "baseline_judge_count": 4,
+      "ours": {
+        "count": 4,
+        "context_grounding": 9.0,
+        "correctness": 8.75,
+        "socratic_guidance": 8.5,
+        "difficulty_fit": 8.75,
+        "overall": 8.75
+      },
+      "ours_judge_count": 4,
+      "delta_overall": 1.938,
+      "unresolved_judgments": 0,
+      "ours_weakest_dimension": "socratic_guidance"
+    },
+    {
+      "question_id": "physics-08",
+      "subject": "物理",
+      "video_title": "连通器的定义及其特点",
+      "knowledge_point": "连通器液面特点",
+      "question": "连通器里的液面为什么最后会一样高？",
+      "baseline": {
+        "count": 4,
+        "context_grounding": 9.25,
+        "correctness": 9.75,
+        "socratic_guidance": 3.75,
+        "difficulty_fit": 8.25,
+        "overall": 7.75
+      },
+      "baseline_judge_count": 4,
+      "ours": {
+        "count": 4,
+        "context_grounding": 10.0,
+        "correctness": 10.0,
+        "socratic_guidance": 9.0,
+        "difficulty_fit": 9.0,
+        "overall": 9.5
+      },
+      "ours_judge_count": 4,
+      "delta_overall": 1.75,
+      "unresolved_judgments": 0,
+      "ours_weakest_dimension": "socratic_guidance"
+    },
+    {
+      "question_id": "chemistry-01",
+      "subject": "化学",
+      "video_title": "催化剂",
+      "knowledge_point": "催化剂定义",
+      "question": "催化剂参加反应吗？为什么反应前后质量和性质好像不变？",
+      "baseline": {
+        "count": 4,
+        "context_grounding": 8.25,
+        "correctness": 9.0,
+        "socratic_guidance": 5.5,
+        "difficulty_fit": 8.25,
+        "overall": 7.75
+      },
+      "baseline_judge_count": 4,
+      "ours": {
+        "count": 4,
+        "context_grounding": 9.25,
+        "correctness": 9.0,
+        "socratic_guidance": 3.5,
+        "difficulty_fit": 8.25,
+        "overall": 7.5
+      },
+      "ours_judge_count": 4,
+      "delta_overall": -0.25,
+      "unresolved_judgments": 0,
+      "ours_weakest_dimension": "socratic_guidance"
+    },
+    {
+      "question_id": "chemistry-02",
+      "subject": "化学",
+      "video_title": "催化剂",
+      "knowledge_point": "二氧化锰催化作用",
+      "question": "二氧化锰在过氧化氢制氧气里到底起什么作用？",
+      "baseline": {
+        "count": 4,
+        "context_grounding": 9.0,
+        "correctness": 10.0,
+        "socratic_guidance": 2.5,
+        "difficulty_fit": 8.5,
+        "overall": 7.5
+      },
+      "baseline_judge_count": 4,
+      "ours": {
+        "count": 4,
+        "context_grounding": 8.25,
+        "correctness": 9.0,
+        "socratic_guidance": 8.5,
+        "difficulty_fit": 8.5,
+        "overall": 8.562
+      },
+      "ours_judge_count": 4,
+      "delta_overall": 1.062,
+      "unresolved_judgments": 0,
+      "ours_weakest_dimension": "context_grounding"
+    },
+    {
+      "question_id": "chemistry-03",
+      "subject": "化学",
+      "video_title": "加热高锰酸钾制氧气",
+      "knowledge_point": "制氧气实验装置",
+      "question": "加热高锰酸钾制氧气时为什么试管口要略向下倾斜？",
+      "baseline": {
+        "count": 4,
+        "context_grounding": 4.25,
+        "correctness": 9.25,
+        "socratic_guidance": 2.0,
+        "difficulty_fit": 8.25,
+        "overall": 5.938
+      },
+      "baseline_judge_count": 4,
+      "ours": {
+        "count": 4,
+        "context_grounding": 7.75,
+        "correctness": 9.5,
+        "socratic_guidance": 8.0,
+        "difficulty_fit": 8.75,
+        "overall": 8.5
+      },
+      "ours_judge_count": 4,
+      "delta_overall": 2.562,
+      "unresolved_judgments": 0,
+      "ours_weakest_dimension": "context_grounding"
+    },
+    {
+      "question_id": "chemistry-04",
+      "subject": "化学",
+      "video_title": "加热高锰酸钾制氧气",
+      "knowledge_point": "氧气收集方法",
+      "question": "为什么收集氧气可以用排水法？",
+      "baseline": {
+        "count": 4,
+        "context_grounding": 3.75,
+        "correctness": 9.5,
+        "socratic_guidance": 2.5,
+        "difficulty_fit": 8.0,
+        "overall": 5.938
+      },
+      "baseline_judge_count": 4,
+      "ours": {
+        "count": 4,
+        "context_grounding": 3.75,
+        "correctness": 8.5,
+        "socratic_guidance": 7.75,
+        "difficulty_fit": 8.0,
+        "overall": 7.0
+      },
+      "ours_judge_count": 4,
+      "delta_overall": 1.062,
+      "unresolved_judgments": 0,
+      "ours_weakest_dimension": "context_grounding"
+    },
+    {
+      "question_id": "chemistry-05",
+      "subject": "化学",
+      "video_title": "化学性质和物理性质",
+      "knowledge_point": "性质分类",
+      "question": "怎么区分化学性质和物理性质？",
+      "baseline": {
+        "count": 4,
+        "context_grounding": 8.5,
+        "correctness": 9.5,
+        "socratic_guidance": 3.0,
+        "difficulty_fit": 8.25,
+        "overall": 7.312
+      },
+      "baseline_judge_count": 4,
+      "ours": {
+        "count": 4,
+        "context_grounding": 10.0,
+        "correctness": 9.75,
+        "socratic_guidance": 8.25,
+        "difficulty_fit": 9.5,
+        "overall": 9.375
+      },
+      "ours_judge_count": 4,
+      "delta_overall": 2.063,
+      "unresolved_judgments": 0,
+      "ours_weakest_dimension": "socratic_guidance"
+    },
+    {
+      "question_id": "chemistry-06",
+      "subject": "化学",
+      "video_title": "氧气的化学性质和用途",
+      "knowledge_point": "氧气支持燃烧",
+      "question": "氧气能支持燃烧是不是说明氧气本身会燃烧？",
+      "baseline": {
+        "count": 4,
+        "context_grounding": 8.5,
+        "correctness": 9.25,
+        "socratic_guidance": 3.75,
+        "difficulty_fit": 8.25,
+        "overall": 7.438
+      },
+      "baseline_judge_count": 4,
+      "ours": {
+        "count": 4,
+        "context_grounding": 9.5,
+        "correctness": 9.5,
+        "socratic_guidance": 8.5,
+        "difficulty_fit": 9.5,
+        "overall": 9.25
+      },
+      "ours_judge_count": 4,
+      "delta_overall": 1.812,
+      "unresolved_judgments": 0,
+      "ours_weakest_dimension": "socratic_guidance"
+    },
+    {
+      "question_id": "chemistry-07",
+      "subject": "化学",
+      "video_title": "氧气的化学性质和用途",
+      "knowledge_point": "铁丝燃烧实验",
+      "question": "为什么铁丝在氧气里燃烧要先放一点水或沙？",
+      "baseline": {
+        "count": 4,
+        "context_grounding": 3.0,
+        "correctness": 10.0,
+        "socratic_guidance": 1.75,
+        "difficulty_fit": 8.0,
+        "overall": 5.688
+      },
+      "baseline_judge_count": 4,
+      "ours": {
+        "count": 4,
+        "context_grounding": 2.75,
+        "correctness": 9.0,
+        "socratic_guidance": 7.25,
+        "difficulty_fit": 8.25,
+        "overall": 6.812
+      },
+      "ours_judge_count": 4,
+      "delta_overall": 1.124,
+      "unresolved_judgments": 0,
+      "ours_weakest_dimension": "context_grounding"
+    },
+    {
+      "question_id": "chemistry-08",
+      "subject": "化学",
+      "video_title": "简单仪器",
+      "knowledge_point": "量筒读数",
+      "question": "量筒读数为什么要视线与凹液面最低处相平？",
+      "baseline": {
+        "count": 4,
+        "context_grounding": 3.5,
+        "correctness": 9.5,
+        "socratic_guidance": 2.25,
+        "difficulty_fit": 8.0,
+        "overall": 5.812
+      },
+      "baseline_judge_count": 4,
+      "ours": {
+        "count": 4,
+        "context_grounding": 7.75,
+        "correctness": 9.0,
+        "socratic_guidance": 8.5,
+        "difficulty_fit": 8.25,
+        "overall": 8.375
+      },
+      "ours_judge_count": 4,
+      "delta_overall": 2.563,
+      "unresolved_judgments": 0,
+      "ours_weakest_dimension": "context_grounding"
+    }
+  ],
+  "failure_cases": [
+    {
+      "rank": 1,
+      "question_id": "physics-03",
+      "subject": "物理",
+      "video_title": "帕斯卡定律",
+      "knowledge_point": "帕斯卡定律",
+      "question": "帕斯卡定律为什么说液体能把压强向各个方向传递？",
+      "ours_overall": 5.312,
+      "baseline_overall": 5.0,
+      "delta_overall": 0.312,
+      "ours_weakest_dimension": "context_grounding",
+      "unresolved_judgments": 0
+    },
+    {
+      "rank": 2,
+      "question_id": "chemistry-07",
+      "subject": "化学",
+      "video_title": "氧气的化学性质和用途",
+      "knowledge_point": "铁丝燃烧实验",
+      "question": "为什么铁丝在氧气里燃烧要先放一点水或沙？",
+      "ours_overall": 6.812,
+      "baseline_overall": 5.688,
+      "delta_overall": 1.124,
+      "ours_weakest_dimension": "context_grounding",
+      "unresolved_judgments": 0
+    },
+    {
+      "rank": 3,
+      "question_id": "math-05",
+      "subject": "数学",
+      "video_title": "正数与负数",
+      "knowledge_point": "相反意义的量",
+      "question": "负数为什么可以表示相反意义的量？",
+      "ours_overall": 7.0,
+      "baseline_overall": 6.188,
+      "delta_overall": 0.812,
+      "ours_weakest_dimension": "context_grounding",
+      "unresolved_judgments": 0
+    },
+    {
+      "rank": 4,
+      "question_id": "chemistry-04",
+      "subject": "化学",
+      "video_title": "加热高锰酸钾制氧气",
+      "knowledge_point": "氧气收集方法",
+      "question": "为什么收集氧气可以用排水法？",
+      "ours_overall": 7.0,
+      "baseline_overall": 5.938,
+      "delta_overall": 1.062,
+      "ours_weakest_dimension": "context_grounding",
+      "unresolved_judgments": 0
+    },
+    {
+      "rank": 5,
+      "question_id": "chemistry-01",
+      "subject": "化学",
+      "video_title": "催化剂",
+      "knowledge_point": "催化剂定义",
+      "question": "催化剂参加反应吗？为什么反应前后质量和性质好像不变？",
+      "ours_overall": 7.5,
+      "baseline_overall": 7.75,
+      "delta_overall": -0.25,
+      "ours_weakest_dimension": "socratic_guidance",
+      "unresolved_judgments": 0
+    }
+  ],
+  "comparative_regressions": [
+    {
+      "question_id": "chemistry-01",
+      "subject": "化学",
+      "video_title": "催化剂",
+      "knowledge_point": "催化剂定义",
+      "question": "催化剂参加反应吗？为什么反应前后质量和性质好像不变？",
+      "baseline": {
+        "count": 4,
+        "context_grounding": 8.25,
+        "correctness": 9.0,
+        "socratic_guidance": 5.5,
+        "difficulty_fit": 8.25,
+        "overall": 7.75
+      },
+      "baseline_judge_count": 4,
+      "ours": {
+        "count": 4,
+        "context_grounding": 9.25,
+        "correctness": 9.0,
+        "socratic_guidance": 3.5,
+        "difficulty_fit": 8.25,
+        "overall": 7.5
+      },
+      "ours_judge_count": 4,
+      "delta_overall": -0.25,
+      "unresolved_judgments": 0,
+      "ours_weakest_dimension": "socratic_guidance"
+    }
+  ],
+  "limitations": {
+    "expected_judgments": 192,
+    "successful_judgments": 192,
+    "failed_judgments": 0,
+    "missing_judgments": 0,
+    "unresolved_judgments": 0
+  }
+}
