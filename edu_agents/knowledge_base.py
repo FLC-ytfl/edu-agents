@@ -723,8 +723,10 @@ def main(argv: list[str] | None = None) -> int:
     doctor_parser.add_argument("--api-file", type=Path, default=Path("API.md"))
 
     from .qa.cli import add_qa_parsers, handle_qa_command
+    from .report.cli import add_report_parser, handle_report_command
 
     add_qa_parsers(subparsers)
+    add_report_parser(subparsers)
 
     args = parser.parse_args(argv)
     try:
@@ -751,6 +753,8 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "doctor":
             print(json.dumps(run_doctor(args.video_dir, args.api_file), ensure_ascii=False, indent=2))
         elif handle_qa_command(args):
+            pass
+        elif handle_report_command(args):
             pass
         return 0
     except Exception as exc:
