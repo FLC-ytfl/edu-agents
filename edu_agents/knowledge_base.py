@@ -724,9 +724,11 @@ def main(argv: list[str] | None = None) -> int:
 
     from .qa.cli import add_qa_parsers, handle_qa_command
     from .report.cli import add_report_parser, handle_report_command
+    from .ui import add_ui_parser, handle_ui_command
 
     add_qa_parsers(subparsers)
     add_report_parser(subparsers)
+    add_ui_parser(subparsers)
 
     args = parser.parse_args(argv)
     try:
@@ -755,6 +757,8 @@ def main(argv: list[str] | None = None) -> int:
         elif handle_qa_command(args):
             pass
         elif handle_report_command(args):
+            pass
+        elif handle_ui_command(args):
             pass
         return 0
     except Exception as exc:
