@@ -14,7 +14,8 @@
 
 ```powershell
 xelatex -interaction=nonstopmode -halt-on-error full-report.tex
+xelatex -interaction=nonstopmode -halt-on-error full-report.tex
 xelatex -interaction=nonstopmode -halt-on-error short-report.tex
 ```
 
-编译命令需要在 `reports/task3` 目录内执行。
+编译命令需要在 `reports/task3` 目录内执行。完整版包含引用与交叉引用，建议至少运行两轮 XeLaTeX。

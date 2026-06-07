@@ -1,0 +1,83 @@
+\documentclass[UTF8,zihao=-4]{ctexart}
+\usepackage[a4paper,margin=1.85cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{array}
+\pagestyle{plain}
+\setlength{\parskip}{0.25em}
+\setlength{\parindent}{0em}
+\emergencystretch=2em
+
+\input{generated/report-data.tex}
+
+\title{教学视频多智能体问答系统简短报告}
+\author{edu-agents 项目}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section*{一句话结论}
+
+在 \TaskThreeQuestionCount 个理科教学视频问题上，Ours 多智能体链路的 overall 均分为 \TaskThreeOursOverall，高于 baseline 的 \TaskThreeBaselineOverall，提升 \TaskThreeOverallDelta；主要收益来自视频上下文贴合和苏格拉底式启发，但低分案例显示证据定位仍是系统瓶颈。
+
+\section*{研究问题与系统}
+
+本任务关注两个问题：第一，相比直接让模型回答，多智能体链路是否能让回答更贴合视频证据并更具启发性；第二，剩余失败案例暴露的是知识正确性问题，还是证据定位与教学表达问题。
+
+Ours 将问答拆分为四步：问题分析/改写、片段定位、苏格拉底式回答、检查员复核。拆分目的不是增加复杂度，而是让每一步输入输出可记录、失败可续跑，并使回答受视频证据约束。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\linewidth]{figures/system-flow-v1.png}
+  \caption{系统总流程与 Ours 多智能体链路}
+\end{figure}
+
+\section*{核心结果}
+
+实验包含数学、物理、化学各 8 个学生问题。自动评测使用 \TaskThreeJudgeModelCount 个 judge 模型，在统一参考上下文下对 baseline 与 Ours 进行四维评分。预期评分数为 \TaskThreeExpectedJudgments，成功评分数为 \TaskThreeSuccessfulJudgments，未解决评分数为 \TaskThreeUnresolvedJudgments。
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+维度 & Baseline & Ours & 差值 \\
+\midrule
+上下文贴合 & \TaskThreeBaselineGrounding & \TaskThreeOursGrounding & \TaskThreeGroundingDelta \\
+正确性 & \TaskThreeBaselineCorrectness & \TaskThreeOursCorrectness & \TaskThreeCorrectnessDelta \\
+启发性 & \TaskThreeBaselineGuidance & \TaskThreeOursGuidance & \TaskThreeGuidanceDelta \\
+难度适配 & \TaskThreeBaselineDifficulty & \TaskThreeOursDifficulty & \TaskThreeDifficultyDelta \\
+\midrule
+Overall & \TaskThreeBaselineOverall & \TaskThreeOursOverall & \TaskThreeOverallDelta \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+结果说明：Ours 的最大增益来自启发性，差值为 \TaskThreeGuidanceDelta；上下文贴合提升 \TaskThreeGroundingDelta，说明定位器和视频证据确实改变了回答方式。正确性轻微下降 \TaskThreeCorrectnessDelta，提示受限于检索证据的回答并不总比开放式直接回答更完整。
+
+\section*{失败机制}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{rllrr}
+\toprule
+排名 & 问题ID & 知识点 & Ours & 差值 \\
+\midrule
+\TaskThreeFailureShortRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+低分前 5 案例中，4 个案例的最弱维度是 \texttt{context\_grounding}，说明失败主要不是“概念不会答”，而是定位片段没有充分覆盖学生问题的关键条件。唯一相对 baseline 退步案例为 \TaskThreeRegressionCount 个，集中在催化剂定义问题，最弱维度是启发性，说明套用引导句式不能替代真正的教学脚手架。
+
+\section*{下一步}
+
+后续优化应优先做三件事：把低分前 5 案例固化为 prompt 回归集；在定位器中加入同视频连续窗口、标题匹配和视觉文本覆盖度等排序特征；让检查员显式判断回答是否沿用了视频中的讲解顺序、公式条件或实验前提。
+
+报告只发布聚合分析产物，不提交 API 配置、原始回答、judge 原始输出或内部 agent trace。完整版报告包含参考文献、有效性威胁、复现说明和 AI 使用声明。
+
+\end{document}

@@ -1,0 +1,276 @@
+\documentclass[UTF8,zihao=-4]{ctexart}
+\usepackage[a4paper,margin=2.35cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage{array}
+\usepackage{amsmath}
+
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=blue}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{2em}
+\emergencystretch=2em
+
+\input{generated/report-data.tex}
+
+\newcommand{\promptcard}[6]{
+  \begin{center}
+  \fbox{\begin{minipage}{0.92\linewidth}
+  {\large\bfseries #1}\par
+  \vspace{0.3em}
+  \textbf{目标：}#2\par
+  \textbf{输入：}#3\par
+  \textbf{输出：}#4\par
+  \textbf{关键约束：}#5\par
+  \textbf{设计理由：}#6
+  \end{minipage}}
+  \end{center}
+}
+
+\title{基于教学视频证据的多智能体问答系统：方法、评测与失效分析}
+\author{edu-agents 项目}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+本报告研究一个面向理科教学视频的多智能体问答系统：学生提出知识点疑问后，系统需要在视频片段证据约束下给出既正确又具有启发性的回答。与直接调用大语言模型的 baseline 相比，Ours 将问题改写、片段定位、苏格拉底式回答和回答检查拆分为可记录、可续跑的轻量 agent 链路。实验覆盖 \TaskThreeQuestionCount 个固定学生问题，包含数学、物理、化学各 8 题，并使用 \TaskThreeJudgeModelCount 个 judge 模型在统一参考上下文下进行四维评分。结果显示，Ours 的 overall 均分为 \TaskThreeOursOverall，高于 baseline 的 \TaskThreeBaselineOverall，提升 \TaskThreeOverallDelta；主要增益来自上下文贴合和启发性。失效分析表明，剩余问题集中在证据定位未覆盖关键条件、回答未沿视频教学路径展开，以及个别案例中启发式脚手架不足。本报告同时给出实验威胁、复现边界、数据可得性和 AI 使用声明。
+\end{abstract}
+
+\section{研究问题与贡献}
+
+教学视频问答的核心难点不是“能否回答一道题”，而是回答是否受视频证据约束、是否适合学生当前理解水平、是否能引导学生形成推理过程。检索增强生成强调将外部知识作为生成条件 \cite{lewis2020rag}，推理与行动交替的 agent 范式强调将查询、观察和生成分步组织 \cite{yao2023react}，智能导师系统则长期关注对话式引导对学习过程的作用 \cite{graesser2004autotutor}。本项目把这些思路落到一个更窄的工程场景：已给定教学视频知识库，系统必须用可审计的中间步骤回答学生问题。
+
+本报告围绕两个研究问题展开：
+
+\begin{itemize}
+  \item \textbf{RQ1：}相较于不注入视频上下文的直接回答，多智能体链路能否提升视频上下文贴合度和启发性？
+  \item \textbf{RQ2：}系统提升主要来自哪些评分维度，剩余失败案例暴露了哪些机制性短板？
+\end{itemize}
+
+报告贡献包括三点。第一，给出一个可复现的教学视频多智能体问答链路，所有关键步骤都以结构化记录衔接。第二，基于 \TaskThreeExpectedJudgments 条预期 judge 评分构建聚合分析，避免把原始模型输出暴露为报告依赖。第三，通过低分案例和相对退步案例分析，把后续优化目标从泛泛的“提高回答质量”收敛为证据定位、教学路径贴合和启发式脚手架三个具体方向。
+
+\section{系统方法}
+
+系统总流程如图 \ref{fig:system-flow} 所示。上层流程从教学视频进入知识库构建，再进入 baseline/Ours 双系统问答和 LLM-as-a-Judge 自动评测；下层流程展开 Ours 的四个 agent。该设计没有引入重型 agent 框架，而是使用函数级编排，以便让输入输出、失败记录和续跑逻辑保持透明。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/system-flow-v1.png}
+  \caption{教学视频多智能体问答系统流程图}
+  \label{fig:system-flow}
+\end{figure}
+
+\subsection{知识库与证据边界}
+
+知识库构建入口位于 \texttt{edu\_agents/knowledge\_base.py}。流程包括视频发现、Whisper 语音转写、FFmpeg 关键帧抽取、多模态视觉分析或 OCR 兜底，以及 SQLite FTS5 全文索引构建。最终产物包括片段级 \texttt{segments.jsonl}、构建元数据 \texttt{manifest.json}、索引 \texttt{index.sqlite} 和关键帧目录。问答阶段只使用这些已构建证据，不允许回答 agent 编造视频外事实。
+
+\subsection{Ours 多智能体链路}
+
+\begin{table}[H]
+\centering
+\caption{Ours 链路中的 agent 职责}
+\label{tab:agents}
+\small
+\begin{tabular}{p{0.22\linewidth}p{0.31\linewidth}p{0.34\linewidth}}
+\toprule
+Agent & 主要职责 & 设计约束 \\
+\midrule
+问题分析/改写 & 将学生自然语言问题改写为检索友好的短查询，并识别学科、知识点和困惑类型。 & 只服务后续检索，不直接回答问题；输出必须可解析。 \\
+定位器 & 在 FTS 候选和邻近片段中选择最能支撑回答的时间戳证据。 & 优先选择直接相关、时间连续、含公式或实验条件的片段。 \\
+苏格拉底式回答 & 基于定位证据先提出引导，再给出最小充分解释。 & 回答必须引用所选片段，不能脱离视频上下文扩写。 \\
+检查员 & 校验回答是否贴合视频、是否幻觉、难度是否合适、是否具有启发性。 & 只触发有限修订，避免无限循环；问题需要结构化记录。 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+这种拆分把“找证据”和“讲清楚”分离开：定位器承担证据选择，回答 agent 承担教学表达，检查员负责阻断明显漂移。其代价是错误也可能在 agent 边界传播，例如定位片段选错后，后续回答即使语言质量较好，也可能难以贴合视频教学路径。
+
+\section{实验设计}
+
+\subsection{数据集与对比系统}
+
+实验数据集包含 \TaskThreeQuestionCount 个固定学生问题，数学、物理、化学各 8 题。每个问题都绑定学科、视频标题、知识点和学生原始提问。对比系统包括：
+
+\begin{itemize}
+  \item \textbf{Baseline：}直接调用回答模型，不注入视频上下文。
+  \item \textbf{Ours：}使用问题改写、定位器、苏格拉底式回答和检查员组成的多智能体链路。
+\end{itemize}
+
+回答模型为 \texttt{Qwen3.6-35B-A3B}。本任务不重新运行问答实验，而是基于 Task2 已生成的回答和 judge 记录生成报告级聚合分析。
+
+\subsection{Judge 协议与指标}
+
+自动评测使用 \TaskThreeJudgeModelCount 个 judge 模型。每个 judge 在同一份参考视频上下文下分别评分 baseline 与 Ours，且不接收 Ours 的内部 trace，避免因为系统可见信息不同而偏置评测。LLM-as-a-Judge 能提高大规模开放式回答评测的效率，但其可靠性依赖 judge 提示、模型偏差和评测协议透明度 \cite{zheng2023judge}，因此本报告把覆盖率和缺失记录纳入结果说明。
+
+评分维度为 1--10 分：
+
+\begin{itemize}
+  \item \textbf{上下文贴合：}回答是否使用并贴近视频证据。
+  \item \textbf{正确性：}概念、公式或实验解释是否正确。
+  \item \textbf{启发性：}回答是否通过引导帮助学生形成推理。
+  \item \textbf{难度适配：}语言与解释深度是否适合目标学生。
+\end{itemize}
+
+报告链路通过 \texttt{python -m edu\_agents report} 生成 \texttt{analysis.json}、CSV、Markdown 摘要和 \texttt{report-data.tex}。LaTeX 报告中的关键数字来自同一个聚合分析产物，避免手写指标漂移。
+
+\section{结果}
+
+\subsection{评测覆盖}
+
+本轮报告分析的预期评分数为 \TaskThreeExpectedJudgments，成功评分数为 \TaskThreeSuccessfulJudgments，失败评分数为 \TaskThreeFailedJudgments，缺失评分数为 \TaskThreeMissingJudgments，仍未解决评分数为 \TaskThreeUnresolvedJudgments。也就是说，本次聚合均分没有因为 judge 缺失而丢失样本槽位。
+
+\subsection{总体与维度级表现}
+
+表 \ref{tab:dimension-results} 展示四个评分维度和 overall 的系统对比。Ours 的 overall 均分从 baseline 的 \TaskThreeBaselineOverall 提升到 \TaskThreeOursOverall，提升 \TaskThreeOverallDelta。最大的变化来自启发性：baseline 为 \TaskThreeBaselineGuidance，Ours 为 \TaskThreeOursGuidance，提升 \TaskThreeGuidanceDelta。上下文贴合从 \TaskThreeBaselineGrounding 提升到 \TaskThreeOursGrounding，提升 \TaskThreeGroundingDelta。难度适配也有 \TaskThreeDifficultyDelta 的提升。
+
+\begin{table}[H]
+\centering
+\caption{系统总体评分与维度级对比}
+\label{tab:dimension-results}
+\begin{tabular}{lrrr}
+\toprule
+维度 & Baseline & Ours & 差值 \\
+\midrule
+上下文贴合 & \TaskThreeBaselineGrounding & \TaskThreeOursGrounding & \TaskThreeGroundingDelta \\
+正确性 & \TaskThreeBaselineCorrectness & \TaskThreeOursCorrectness & \TaskThreeCorrectnessDelta \\
+启发性 & \TaskThreeBaselineGuidance & \TaskThreeOursGuidance & \TaskThreeGuidanceDelta \\
+难度适配 & \TaskThreeBaselineDifficulty & \TaskThreeOursDifficulty & \TaskThreeDifficultyDelta \\
+\midrule
+Overall & \TaskThreeBaselineOverall & \TaskThreeOursOverall & \TaskThreeOverallDelta \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+结果说明，多智能体链路的收益并不是均匀分布在所有维度上。Ours 对“如何讲”改善最明显，对“是否贴合视频”也有稳定提升；正确性维度则从 \TaskThreeBaselineCorrectness 轻微下降到 \TaskThreeOursCorrectness。这一变化提示，定位证据和启发式表达可能带来额外约束：当检索证据覆盖不完整时，回答 agent 会在受限上下文内解释，可能牺牲少量一般知识层面的完整性。因此，后续优化应优先降低证据定位错误，而不是继续增加回答模板复杂度。
+
+\section{失效案例机制分析}
+
+失败案例采用宽松分析口径：选取 Ours 问题级平均分最低的前 5 个问题作为主体，同时关注相对 baseline 退步、单维度短板和 judge 缺失记录。表 \ref{tab:failure} 给出自动分析生成的失败案例池。
+
+\begin{table}[H]
+\centering
+\caption{Ours 低分前 5 案例}
+\label{tab:failure}
+\small
+\begin{tabular}{rlllrrrl}
+\toprule
+排名 & 问题ID & 学科 & 知识点 & Ours & Baseline & 差值 & 最弱维度 \\
+\midrule
+\TaskThreeFailureRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+这些案例指向两个机制性问题。
+
+\textbf{第一，证据覆盖不足会限制后续 agent。} \texttt{physics-03}、\texttt{chemistry-07}、\texttt{math-05} 和 \texttt{chemistry-04} 的最弱维度均为 \texttt{context\_grounding}。这说明系统即使生成了可读的解释，也没有充分贴住对应视频中的关键条件。例如帕斯卡定律、铁丝燃烧实验和氧气收集方法都依赖具体实验现象或前提；如果定位片段没有覆盖这些前提，回答就容易退回教材式概括。
+
+\textbf{第二，启发式模板不能替代教学脚手架。} 当前只有 \TaskThreeRegressionCount 个相对 baseline 退步案例，即 \texttt{chemistry-01}。该问题的最弱维度是 \texttt{socratic\_guidance}，说明上下文贴合和正确性并不足以保证回答具有启发性。催化剂定义这类问题需要先区分“参与反应”和“反应前后质量、性质不变”的表述边界，再引导学生理解催化剂在反应路径中的作用；如果回答只是套用引导句式，judge 仍会判定启发不足。
+
+因此，后续改进不应只扩大检索召回，还需要在检查员 prompt 中加入“教学路径一致性”检查：回答是否复用了视频中的讲解顺序、例子、公式条件或实验前提。
+
+\section{有效性威胁与局限}
+
+\textbf{内部有效性。} 本实验使用自动 judge 评分，虽然多模型 judge 能降低单一模型偏差，但不能完全替代人工专家评审或真实学生学习成效。judge 可能偏好结构化、显式引导的回答，从而放大 Ours 在启发性维度上的优势。
+
+\textbf{构念有效性。} 四个评分维度覆盖了视频问答的关键目标，但“启发性”和“难度适配”仍是主观构念。报告将这些维度拆开，是为了避免 overall 掩盖具体机制，但并不意味着四维评分已经完整刻画学习效果。
+
+\textbf{外部有效性。} 数据集只覆盖 24 个理科问题，且来自数学、物理、化学短视频。结果不能直接推广到长视频、人文学科、开放课程讨论或需要多轮追问的真实课堂场景。
+
+\textbf{工程有效性。} 报告只发布聚合分析产物，不提交原始 \texttt{qa-results}、API 配置、内部 agent trace 或完整检索上下文。这符合安全与体积约束，但也意味着第三方复现实验需要本地重新运行问答和 judge 流程。
+
+\section{复现说明、数据可得性与 AI 使用声明}
+
+报告级聚合产物可通过以下命令重新生成：
+
+\begin{verbatim}
+.\.venv\Scripts\python.exe -m edu_agents report `
+  --baseline "qa-results/full-real/baseline.jsonl" `
+  --ours "qa-results/full-real/ours.jsonl" `
+  --judgments "qa-results/full-real/judgments.jsonl" `
+  --output-dir "reports/task3/generated"
+\end{verbatim}
+
+两版报告可在 \texttt{reports/task3} 目录下使用 XeLaTeX 编译。原始回答与 judge JSONL 位于本地忽略目录，仅用于生成聚合产物；可提交或展示的产物包括 \texttt{analysis.json}、CSV 摘要、\texttt{summary.md}、\texttt{report-data.tex}、报告源文件、PDF 和流程图。
+
+本报告由 AI 辅助修订：AI 参与了结构重组、文字改写、结果解释和 LaTeX 源文件编辑；实验结果数字来自项目自动分析产物，未由 AI 手工改写。外部参考文献仅使用已核验来源。
+
+\section{结论}
+
+Task3 的核心结论是：在教学视频问答场景中，多智能体链路相比直接回答能显著提升上下文贴合与启发性，但提升并非来自单纯增加 agent 数量，而是来自把检索、证据选择、教学表达和质量检查拆成可审计步骤。当前最需要改进的是证据定位与教学路径检查。下一轮工程优化应把低分前 5 案例固化为回归集，并围绕定位排序特征、检查员教学路径规则和 prompt 回归测试建立闭环。
+
+\appendix
+\section{Prompt 设计附录}
+
+\promptcard
+{问题分析/改写 Agent}
+{把学生自然语言问题转换为检索友好的结构化查询。}
+{学生问题、学科线索、知识点线索。}
+{JSON：学科、知识点列表、困惑类型、短查询列表。}
+{不回答问题，只服务于后续检索；输出必须可解析。}
+{学生问题常带口语化表达，先改写能降低关键词检索漏召回风险。}
+
+\promptcard
+{定位器 Agent}
+{从候选视频片段中选择最能支撑回答的时间戳证据。}
+{问题分析结果、FTS 检索片段、同视频邻近片段。}
+{JSON：选中片段 ID、定位理由。}
+{优先选择与问题直接相关、时间连续、含公式或实验条件的片段。}
+{检索负责召回，模型负责相关性筛选，使证据选择兼顾可复现和语义判断。}
+
+\promptcard
+{苏格拉底式回答 Agent}
+{基于视频证据生成启发式解释回答。}
+{学生问题、定位片段、定位理由。}
+{JSON：学生可见回答、引用片段 ID。}
+{先引导思考，再给必要解释；不能编造视频外事实。}
+{仅提问不能解决疑惑，直接灌输又不符合启发性要求，因此采用“引导 + 最小充分解释”。}
+
+\promptcard
+{检查员 Agent}
+{校验回答是否贴合视频、是否幻觉、难度是否合适、是否启发学生。}
+{学生问题、候选回答、引用片段。}
+{JSON：是否通过、问题列表、修订建议。}
+{未通过只触发有限修订，避免无限循环。}
+{检查员用于降低回答漂移风险，同时保证评测流程可以结束。}
+
+\promptcard
+{LLM-as-a-Judge}
+{在统一参考上下文下公平评分 baseline 与 Ours。}
+{学生问题、参考视频上下文、待评回答。}
+{JSON：四个评分维度和简短理由。}
+{不接收 Ours 内部 trace，避免对 Ours 产生额外信息偏置。}
+{同证据评分能让 baseline 与 Ours 对比更公平，四维评分能拆解提升来自哪里。}
+
+\begin{thebibliography}{9}
+\bibitem{lewis2020rag}
+Patrick Lewis, Ethan Perez, Aleksandra Piktus, Fabio Petroni, Vladimir Karpukhin, Naman Goyal, Heinrich Kuttler, Mike Lewis, Wen-tau Yih, Tim Rocktäschel, Sebastian Riedel, and Douwe Kiela.
+\newblock Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks.
+\newblock \emph{Advances in Neural Information Processing Systems}, 2020.
+\newblock \url{https://arxiv.org/abs/2005.11401}
+
+\bibitem{yao2023react}
+Shunyu Yao, Jeffrey Zhao, Dian Yu, Nan Du, Izhak Shafran, Karthik Narasimhan, and Yuan Cao.
+\newblock ReAct: Synergizing Reasoning and Acting in Language Models.
+\newblock \emph{International Conference on Learning Representations}, 2023.
+\newblock \url{https://arxiv.org/abs/2210.03629}
+
+\bibitem{zheng2023judge}
+Lianmin Zheng, Wei-Lin Chiang, Ying Sheng, Siyuan Zhuang, Zhanghao Wu, Yonghao Zhuang, Zi Lin, Zhuohan Li, Dacheng Li, Eric P. Xing, Hao Zhang, Joseph E. Gonzalez, and Ion Stoica.
+\newblock Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena.
+\newblock \emph{Advances in Neural Information Processing Systems}, 2023.
+\newblock \url{https://arxiv.org/abs/2306.05685}
+
+\bibitem{graesser2004autotutor}
+Arthur C. Graesser, Shulan Lu, George T. Jackson, Heather Hite Mitchell, Mathew Ventura, Andrew Olney, and Max M. Louwerse.
+\newblock AutoTutor: A tutor with dialogue in natural language.
+\newblock \emph{Behavior Research Methods, Instruments, \& Computers}, 36, 180--192, 2004.
+\newblock \url{https://doi.org/10.3758/BF03195563}
+\end{thebibliography}
+
+\end{document}
