@@ -1,6 +1,14 @@
 const state = {
   lastPayload: null,
   toastTimer: null,
+  serverConfig: null,
+  settings: {
+    apiBase: "",
+    apiKey: "",
+    model: "",
+    timeout: 180,
+    fallbackEnabled: true,
+  },
 };
 
 const elements = {
@@ -17,18 +25,31 @@ const elements = {
   toast: document.querySelector("#toast"),
   settingsButton: document.querySelector("#settingsButton"),
   settingsPopover: document.querySelector("#settingsPopover"),
-  liveMode: document.querySelector("#liveMode"),
+  settingsForm: document.querySelector("#settingsForm"),
+  apiBaseInput: document.querySelector("#apiBaseInput"),
+  apiKeyInput: document.querySelector("#apiKeyInput"),
+  modelInput: document.querySelector("#modelInput"),
+  modelOptions: document.querySelector("#modelOptions"),
+  timeoutInput: document.querySelector("#timeoutInput"),
+  fallbackEnabled: document.querySelector("#fallbackEnabled"),
+  settingsStatus: document.querySelector("#settingsStatus"),
+  testSettings: document.querySelector("#testSettings"),
+  modelBadge: document.querySelector("#modelBadge"),
   clearInput: document.querySelector("#clearInput"),
   newChat: document.querySelector("#newChat"),
   exportChat: document.querySelector("#exportChat"),
+  sessionState: document.querySelector("#sessionState"),
 };
 
 const SOON_TEXT = "系统正在完善，请稍后展示。";
+const SETTINGS_KEY = "eduAgentsUiSettings";
+const API_KEY_SESSION_KEY = "eduAgentsUiApiKey";
 
 document.addEventListener("DOMContentLoaded", () => {
   bindEvents();
   updateCounter();
-  submitQuestion({ silent: true, live: false });
+  renderReadyState();
+  loadServerConfig();
 });
 
 function bindEvents() {
@@ -36,16 +57,6 @@ function bindEvents() {
     button.addEventListener("click", (event) => {
       event.preventDefault();
       showToast(SOON_TEXT);
-    });
-  });
-
-  document.querySelectorAll("[data-question]").forEach((button) => {
-    button.addEventListener("click", () => {
-      setQuestion(button.dataset.question || "");
-      document.querySelectorAll(".history-item").forEach((item) => item.classList.remove("active"));
-      if (button.classList.contains("history-item")) {
-        button.classList.add("active");
-      }
     });
   });
 
@@ -65,71 +76,269 @@ function bindEvents() {
   });
 
   elements.newChat.addEventListener("click", () => {
-    setQuestion("");
-    elements.pageQuestion.textContent = "新的学习问题";
-    elements.baselineAnswer.textContent = "";
-    elements.oursAnswer.textContent = "";
-    elements.agentGrid.textContent = "";
-    elements.baselineMetrics.textContent = "";
-    elements.oursMetrics.textContent = "";
-    elements.agentSubtitle.textContent = "等待多智能体协作完成";
+    elements.questionInput.value = "";
+    updateCounter();
+    renderReadyState();
+    elements.questionInput.focus();
   });
 
   elements.exportChat.addEventListener("click", exportLastPayload);
   elements.settingsButton.addEventListener("click", () => {
     elements.settingsPopover.hidden = !elements.settingsPopover.hidden;
+    elements.settingsButton.setAttribute("aria-expanded", String(!elements.settingsPopover.hidden));
   });
+  elements.settingsForm.addEventListener("submit", saveSettings);
+  elements.testSettings.addEventListener("click", testSettings);
 
   document.addEventListener("click", (event) => {
     if (!elements.settingsPopover.hidden && !event.target.closest(".top-actions") && !event.target.closest("#settingsPopover")) {
       elements.settingsPopover.hidden = true;
+      elements.settingsButton.setAttribute("aria-expanded", "false");
     }
   });
 }
 
-async function submitQuestion(options = {}) {
+async function loadServerConfig() {
+  try {
+    const response = await fetch("/api/config");
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    state.serverConfig = await response.json();
+    state.settings = mergeSettings(state.serverConfig, readSavedSettings());
+    applySettingsToForm();
+    setSettingsStatus(
+      state.serverConfig.hasApiKey ? "已读取本地 API.md，可直接使用。" : "未检测到本地 API Key，请手动填写。"
+    );
+  } catch (error) {
+    state.settings = mergeSettings(null, readSavedSettings());
+    applySettingsToForm();
+    setSettingsStatus(`配置读取失败：${errorMessage(error)}`);
+  }
+  renderReadyState();
+}
+
+function readSavedSettings() {
+  let saved = {};
+  try {
+    saved = JSON.parse(window.localStorage.getItem(SETTINGS_KEY) || "{}");
+  } catch {
+    saved = {};
+  }
+  return {
+    apiBase: typeof saved.apiBase === "string" ? saved.apiBase : "",
+    model: typeof saved.model === "string" ? saved.model : "",
+    timeout: Number.isFinite(Number(saved.timeout)) ? Number(saved.timeout) : null,
+    fallbackEnabled: typeof saved.fallbackEnabled === "boolean" ? saved.fallbackEnabled : true,
+    apiKey: window.sessionStorage.getItem(API_KEY_SESSION_KEY) || "",
+  };
+}
+
+function mergeSettings(serverConfig, saved) {
+  return {
+    apiBase: saved.apiBase || serverConfig?.apiBase || "",
+    apiKey: saved.apiKey || "",
+    model: saved.model || serverConfig?.model || "",
+    timeout: saved.timeout || serverConfig?.timeout || 180,
+    fallbackEnabled: saved.fallbackEnabled,
+  };
+}
+
+function applySettingsToForm() {
+  elements.apiBaseInput.value = state.settings.apiBase;
+  elements.apiKeyInput.value = state.settings.apiKey;
+  elements.modelInput.value = state.settings.model;
+  elements.timeoutInput.value = String(state.settings.timeout || 180);
+  elements.fallbackEnabled.checked = state.settings.fallbackEnabled;
+  elements.apiKeyInput.placeholder = state.serverConfig?.hasApiKey ? "留空使用本地 API.md" : "请输入 API Key";
+  renderModelOptions(state.serverConfig?.models || []);
+  updateModelBadge();
+}
+
+function renderModelOptions(models) {
+  elements.modelOptions.textContent = "";
+  models.forEach((model) => {
+    const option = document.createElement("option");
+    option.value = model;
+    elements.modelOptions.append(option);
+  });
+}
+
+function collectSettings() {
+  return {
+    apiBase: elements.apiBaseInput.value.trim(),
+    apiKey: elements.apiKeyInput.value.trim(),
+    model: elements.modelInput.value.trim(),
+    timeout: Number(elements.timeoutInput.value || state.serverConfig?.timeout || 180),
+    fallbackEnabled: elements.fallbackEnabled.checked,
+  };
+}
+
+function saveSettings(event) {
+  event.preventDefault();
+  state.settings = collectSettings();
+  persistSettings(state.settings);
+  applySettingsToForm();
+  setSettingsStatus("配置已保存。");
+  showToast("AI 配置已保存。");
+}
+
+function persistSettings(settings) {
+  window.localStorage.setItem(
+    SETTINGS_KEY,
+    JSON.stringify({
+      apiBase: settings.apiBase,
+      model: settings.model,
+      timeout: settings.timeout,
+      fallbackEnabled: settings.fallbackEnabled,
+    })
+  );
+  if (settings.apiKey) {
+    window.sessionStorage.setItem(API_KEY_SESSION_KEY, settings.apiKey);
+  } else {
+    window.sessionStorage.removeItem(API_KEY_SESSION_KEY);
+  }
+}
+
+async function testSettings() {
+  state.settings = collectSettings();
+  persistSettings(state.settings);
+  setSettingsStatus("正在测试连接...");
+  elements.testSettings.disabled = true;
+  try {
+    const response = await fetch("/api/test", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ settings: state.settings }),
+    });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    const payload = await response.json();
+    if (!payload.ok) {
+      throw new Error(payload.error || "连接失败");
+    }
+    setSettingsStatus(`连接正常：${payload.model}`);
+    showToast("AI 连接测试通过。");
+  } catch (error) {
+    setSettingsStatus(`连接失败：${errorMessage(error)}`);
+    showToast("AI 连接测试失败。");
+  } finally {
+    elements.testSettings.disabled = false;
+    updateModelBadge();
+  }
+}
+
+function setSettingsStatus(message) {
+  elements.settingsStatus.textContent = message;
+}
+
+function updateModelBadge() {
+  elements.modelBadge.textContent = currentModelLabel();
+}
+
+function currentModelLabel() {
+  return state.settings.model || state.serverConfig?.model || "未配置";
+}
+
+async function submitQuestion() {
   const question = elements.questionInput.value.trim();
   if (!question) {
-    if (!options.silent) showToast("请输入问题后再发送。");
+    showToast("请输入问题后再发送。");
+    elements.questionInput.focus();
     return;
   }
 
+  state.settings = collectSettings();
+  persistSettings(state.settings);
   setLoading(true);
-  elements.pageQuestion.textContent = question;
+  setSessionState("真实调用中");
+  renderPayload(pendingPayload(question));
 
   try {
     const response = await fetch("/api/answer", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, live: options.live ?? shouldUseLiveQa() }),
+      body: JSON.stringify({ question, settings: state.settings }),
     });
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
     }
     const payload = await response.json();
     renderPayload(payload);
-    if (payload.mode === "demo_fallback" && payload.error) {
-      showToast("真实调用暂不可用，已展示演示结果。");
+    setSessionState(sessionLabelForMode(payload.mode));
+    if (payload.mode === "simulated_fallback") {
+      showToast("真实调用失败，已展示模拟兜底。");
+    } else if (payload.mode === "live_error" && payload.error) {
+      showToast("真实调用失败，请检查 AI 配置。");
+    } else if (payload.mode === "partial") {
+      showToast("Baseline 已完成，多智能体链路暂不可用。");
     }
   } catch (error) {
-    renderPayload(localFallback(question));
-    if (!options.silent) showToast("服务暂不可用，已展示本地演示结果。");
+    renderPayload(clientErrorPayload(question, error));
+    setSessionState("本地请求失败");
+    showToast("本地 UI 服务请求失败。");
   } finally {
     setLoading(false);
   }
 }
 
-function shouldUseLiveQa() {
-  return elements.liveMode ? elements.liveMode.checked : true;
-}
-
 function renderPayload(payload) {
   state.lastPayload = payload;
-  elements.pageQuestion.textContent = payload.question || "学习问题";
+  elements.pageQuestion.textContent = payload.question || "向 AI 导师提问";
+  if (payload.model) {
+    elements.modelBadge.textContent = payload.model;
+  }
   renderMetrics(elements.baselineMetrics, payload.baseline?.metrics || []);
   renderMetrics(elements.oursMetrics, payload.ours?.metrics || []);
   renderBaseline(payload.baseline || {});
   renderOurs(payload.ours || {});
+}
+
+function sessionLabelForMode(mode) {
+  if (mode === "live") {
+    return "回答完成";
+  }
+  if (mode === "partial") {
+    return "部分完成";
+  }
+  if (mode === "simulated_fallback") {
+    return "模拟兜底";
+  }
+  return "真实调用失败";
+}
+
+function renderReadyState() {
+  setSessionState("等待提问");
+  renderPayload({
+    question: "向 AI 导师提问",
+    mode: "ready",
+    baseline: {
+      metrics: [
+        { label: "链路", value: "Baseline" },
+        { label: "状态", value: "待提问" },
+        { label: "模型", value: currentModelLabel() },
+      ],
+      answer: "输入问题后，这里会展示直接调用基础模型得到的真实回答。",
+      sections: [],
+    },
+    ours: {
+      metrics: [
+        { label: "链路", value: "多智能体" },
+        { label: "状态", value: "待提问" },
+        { label: "模型", value: currentModelLabel() },
+      ],
+      elapsed: "待开始",
+      agents: [
+        { name: "规划 Agent", duration: "-", status: "待开始", description: "等待问题输入后拆解学习困惑。" },
+        { name: "检索 Agent", duration: "-", status: "待开始", description: "等待问题输入后检索视频知识库。" },
+        { name: "回答 Agent", duration: "-", status: "待开始", description: "等待上下文后生成启发式回答。" },
+        { name: "检查 Agent", duration: "-", status: "待开始", description: "等待回答后检查准确性与启发性。" },
+      ],
+      summary: "输入问题并发送后，这里会展示多智能体系统生成的真实回答。",
+      details: [],
+    },
+  });
 }
 
 function renderMetrics(container, metrics) {
@@ -168,15 +377,6 @@ function renderBaseline(data) {
       elements.baselineAnswer.append(list);
     }
 
-    if (section.formulas?.length) {
-      section.formulas.forEach((item) => {
-        const formula = document.createElement("div");
-        formula.className = "formula";
-        formula.textContent = item;
-        elements.baselineAnswer.append(formula);
-      });
-    }
-
     if (section.body) {
       const body = document.createElement("p");
       body.textContent = section.body;
@@ -189,19 +389,19 @@ function renderOurs(data) {
   elements.agentGrid.textContent = "";
   const agents = data.agents || [];
   const total = data.elapsed || estimateTotalDuration(agents);
-  elements.agentSubtitle.textContent = `由多个智能体协作完成 · 耗时 ${total}`;
+  elements.agentSubtitle.textContent = `回答链路 · ${total}`;
   agents.forEach((agent) => elements.agentGrid.append(agentCard(agent)));
 
   elements.oursAnswer.textContent = "";
   const summaryTitle = document.createElement("h3");
-  summaryTitle.textContent = "核心总结";
+  summaryTitle.textContent = "回答结果";
   elements.oursAnswer.append(summaryTitle);
   renderTextBlock(elements.oursAnswer, data.summary || data.answer || "");
 
   const details = data.details || [];
   if (details.length) {
     const detailTitle = document.createElement("h3");
-    detailTitle.textContent = "详细解释";
+    detailTitle.textContent = "链路说明";
     elements.oursAnswer.append(detailTitle);
     const steps = document.createElement("div");
     steps.className = "steps";
@@ -232,10 +432,11 @@ function agentCard(agent) {
       <span class="agent-icon" aria-hidden="true">${agentIconSvg()}</span>
       <span class="agent-name"></span>
     </div>
-    <div class="agent-status"><span>✓ 已完成</span><span></span></div>
+    <div class="agent-status"><span></span><span></span></div>
     <p></p>
   `;
   card.querySelector(".agent-name").textContent = agent.name || "Agent";
+  card.querySelector(".agent-status span:first-child").textContent = agent.status || "已完成";
   card.querySelector(".agent-status span:last-child").textContent = agent.duration || "";
   card.querySelector("p").textContent = agent.description || "";
   return card;
@@ -262,13 +463,6 @@ function estimateTotalDuration(agents) {
   return `${Math.max(sum, 0.1).toFixed(1)} 秒`;
 }
 
-function setQuestion(question) {
-  elements.questionInput.value = question;
-  elements.pageQuestion.textContent = question || "新的学习问题";
-  updateCounter();
-  elements.questionInput.focus();
-}
-
 function updateCounter() {
   elements.charCount.textContent = String(elements.questionInput.value.length);
 }
@@ -276,6 +470,10 @@ function updateCounter() {
 function setLoading(isLoading) {
   document.body.classList.toggle("loading", isLoading);
   elements.sendButton.disabled = isLoading;
+}
+
+function setSessionState(value) {
+  elements.sessionState.textContent = value;
 }
 
 function showToast(message) {
@@ -287,9 +485,13 @@ function showToast(message) {
   }, 2200);
 }
 
+function errorMessage(error) {
+  return error instanceof Error ? error.message : String(error || "unknown error");
+}
+
 function exportLastPayload() {
-  if (!state.lastPayload) {
-    showToast("暂无可导出的问答记录。");
+  if (!state.lastPayload || state.lastPayload.mode === "ready") {
+    showToast("暂无可导出的问答结果。");
     return;
   }
   const blob = new Blob([JSON.stringify(state.lastPayload, null, 2)], { type: "application/json;charset=utf-8" });
@@ -301,43 +503,73 @@ function exportLastPayload() {
   URL.revokeObjectURL(url);
 }
 
-function localFallback(question) {
+function clientErrorPayload(question, error) {
+  const message = error instanceof Error ? error.message : String(error || "unknown error");
   return {
     question,
-    mode: "local",
+    mode: "client_error",
+    error: message,
     baseline: {
       metrics: [
-        { label: "准确性", value: 78 },
-        { label: "完整度", value: 72 },
-        { label: "推理深度", value: 68 },
+        { label: "调用状态", value: "失败" },
+        { label: "链路", value: "Baseline" },
       ],
-      answer: "可以先从定义和条件入手，直接回答会给出结论，再补充原因。",
+      answer: `本地 UI 服务请求失败：${message}`,
       sections: [
         {
-          title: "要点说明",
-          bullets: ["找出核心概念", "确认题目条件", "用一个反例检查理解"],
+          title: "处理建议",
+          bullets: ["确认本地 UI 服务仍在运行。", "刷新页面后重试。", "如果服务已停止，请重新运行 python -m edu_agents ui。"],
         },
       ],
     },
     ours: {
       metrics: [
-        { label: "准确性", value: 95 },
-        { label: "完整度", value: 92 },
-        { label: "推理深度", value: 90 },
+        { label: "调用状态", value: "失败" },
+        { label: "链路", value: "多智能体" },
       ],
       agents: [
-        { name: "规划 Agent", duration: "2.1s", description: "拆解问题与知识点" },
-        { name: "检索 Agent", duration: "6.3s", description: "检索相关视频上下文" },
-        { name: "评估 Agent", duration: "4.8s", description: "检查回答质量" },
-        { name: "汇总 Agent", duration: "3.4s", description: "生成结构化答案" },
+        { name: "规划 Agent", duration: "-", status: "未执行", description: "本地请求失败，未执行。" },
+        { name: "检索 Agent", duration: "-", status: "未执行", description: "本地请求失败，未执行。" },
+        { name: "回答 Agent", duration: "-", status: "未执行", description: "本地请求失败，未执行。" },
+        { name: "检查 Agent", duration: "-", status: "未执行", description: "本地请求失败，未执行。" },
       ],
-      elapsed: "16.8 秒",
-      summary: `先把“${question}”拆成一个更小的问题：它是在问定义、过程，还是条件变化？再回到视频中的关键词寻找证据。`,
+      elapsed: "调用失败",
+      summary: `本地 UI 服务请求失败：${message}`,
       details: [
-        { title: "定位问题类型", body: "找出题目中的核心名词与变化条件。" },
-        { title: "回到视频上下文", body: "优先使用教师讲解中的定义、公式和例题。" },
-        { title: "形成启发式回答", body: "先引导思考，再给必要解释。" },
+        { title: "为什么没有真实回答", body: "浏览器未能从本地 UI 服务拿到有效响应，因此没有执行 Baseline 或多智能体调用。" },
       ],
+    },
+  };
+}
+
+function pendingPayload(question) {
+  return {
+    question,
+    mode: "pending",
+    baseline: {
+      metrics: [
+        { label: "调用状态", value: "生成中" },
+        { label: "链路", value: "Baseline" },
+        { label: "模型", value: currentModelLabel() },
+      ],
+      answer: "正在直接调用 Baseline 模型生成回答，请稍候。",
+      sections: [],
+    },
+    ours: {
+      metrics: [
+        { label: "调用状态", value: "生成中" },
+        { label: "链路", value: "多智能体" },
+        { label: "模型", value: currentModelLabel() },
+      ],
+      elapsed: "生成中",
+      agents: [
+        { name: "规划 Agent", duration: "...", status: "执行中", description: "正在拆解问题与知识点。" },
+        { name: "检索 Agent", duration: "...", status: "等待", description: "等待规划结果后检索视频知识库。" },
+        { name: "回答 Agent", duration: "...", status: "等待", description: "等待上下文后生成启发式回答。" },
+        { name: "检查 Agent", duration: "...", status: "等待", description: "等待回答后检查质量。" },
+      ],
+      summary: "多智能体系统正在按链路生成真实回答。",
+      details: [],
     },
   };
 }

@@ -101,6 +101,9 @@ class ReportAnalysisTests(unittest.TestCase):
             self.assertTrue(Path(paths["question_scores_csv"]).exists())
             self.assertTrue(Path(paths["report_data_tex"]).exists())
             self.assertIn("Task3 评测分析摘要", Path(paths["summary_markdown"]).read_text(encoding="utf-8"))
+            report_data = Path(paths["report_data_tex"]).read_text(encoding="utf-8")
+            self.assertIn(r"\newcommand{\TaskThreeCorrectnessDelta}{1.000}", report_data)
+            self.assertIn(r"\newcommand{\TaskThreeFailedJudgments}{0}", report_data)
 
 
 def _question(question_id, question):

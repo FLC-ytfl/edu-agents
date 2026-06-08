@@ -8,104 +8,62 @@
   </head>
   <body>
     <div class="app-shell">
-      <aside class="sidebar" aria-label="学习侧栏">
+      <aside class="sidebar" aria-label="回答链路">
         <header class="brand">
           <div class="brand-mark" aria-hidden="true">
             <span></span><span></span><span></span><span></span>
           </div>
           <div class="brand-title">智学 · AI 教育智能体</div>
-          <button class="icon-button ghost js-soon" type="button" aria-label="智能助手设置">
+          <button class="icon-button ghost js-soon" type="button" aria-label="更多设置">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.6 4.1L18 8.8l-4.2 1.6L12 15l-1.8-4.6L6 8.8l4.4-1.7L12 3z"/><path d="M19 14l.8 2.2L22 17l-2.2.8L19 20l-.8-2.2L16 17l2.2-.8L19 14z"/></svg>
           </button>
         </header>
 
         <section class="side-section">
           <div class="section-heading">
-            <h2>历史对话</h2>
-            <button class="text-button js-soon" type="button">查看全部</button>
+            <h2>回答链路</h2>
           </div>
-          <div class="history-list" id="historyList">
-            <button class="history-item active" data-question="为什么光合作用需要光能？" type="button">
-              <span class="dot violet"></span>
-              <span class="history-title">为什么光合作用需要光能？</span>
-              <span class="history-time">10:24</span>
-            </button>
-            <button class="history-item" data-question="二次函数的图像与性质是什么？" type="button">
-              <span class="dot green"></span>
-              <span class="history-title">二次函数的图像与性质</span>
-              <span class="history-time">昨天</span>
-            </button>
-            <button class="history-item" data-question="牛顿运动定律适合哪些应用场景？" type="button">
-              <span class="dot blue"></span>
-              <span class="history-title">牛顿运动定律的应用场景</span>
-              <span class="history-time">05-21</span>
-            </button>
-            <button class="history-item" data-question="定语从句应该怎么理解？" type="button">
-              <span class="dot gray"></span>
-              <span class="history-title">英语语法：定语从句详解</span>
-              <span class="history-time">05-20</span>
-            </button>
+          <div class="chain-list">
+            <div class="chain-item">
+              <span class="chain-index">1</span>
+              <div><strong>学生提问</strong><p>输入学习问题并发送</p></div>
+            </div>
+            <div class="chain-item">
+              <span class="chain-index">2</span>
+              <div><strong>Baseline 直答</strong><p>直接调用基础模型生成回答</p></div>
+            </div>
+            <div class="chain-item">
+              <span class="chain-index">3</span>
+              <div><strong>多智能体处理</strong><p>规划、检索、回答、检查、汇总</p></div>
+            </div>
+            <div class="chain-item">
+              <span class="chain-index">4</span>
+              <div><strong>展示结果</strong><p>同时呈现两条真实回答链路</p></div>
+            </div>
           </div>
         </section>
 
         <section class="side-section">
           <div class="section-heading">
-            <h2>学习记录</h2>
-            <button class="text-button js-soon" type="button">查看全部</button>
+            <h2>当前状态</h2>
           </div>
-          <div class="study-card">
-            <div class="book-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M5 5.5A3.5 3.5 0 0 1 8.5 2H20v17H8.5A3.5 3.5 0 0 0 5 22V5.5z"/><path d="M5 5.5A3.5 3.5 0 0 0 1.5 2H0v17h1.5A3.5 3.5 0 0 1 5 22V5.5z"/></svg>
-            </div>
+          <div class="status-panel">
+            <span class="status-dot"></span>
             <div>
-              <span class="muted">今日学习时长</span>
-              <strong>2<span> h </span>45<span> m</span></strong>
+              <strong id="sessionState">等待提问</strong>
+              <p>问题发送后会进入真实模型调用。</p>
             </div>
-            <div class="mini-chart" aria-hidden="true">
-              <i style="height:28%"></i><i style="height:42%"></i><i style="height:50%"></i><i style="height:39%"></i><i style="height:64%"></i><i style="height:46%"></i><i style="height:72%"></i><i style="height:88%"></i>
-            </div>
-            <div class="study-meta"><span>累计学习天数</span><b>28 天</b></div>
-            <div class="study-meta"><span>知识点掌握</span><b>68%</b></div>
-          </div>
-        </section>
-
-        <section class="side-section">
-          <div class="section-heading">
-            <h2>知识标签</h2>
-            <button class="text-button js-soon" type="button">编辑</button>
-          </div>
-          <div class="tag-cloud">
-            <button data-question="生物里的光合作用为什么需要光能？" type="button">生物学</button>
-            <button data-question="高中阶段怎么理解光合作用？" type="button">高中</button>
-            <button data-question="为什么光合作用需要光能？" type="button">光合作用</button>
-            <button data-question="ATP 和 NADPH 为什么能参与能量转换？" type="button">能量转换</button>
-            <button data-question="植物生理里光反应和暗反应有什么关系？" type="button">植物生理</button>
-            <button data-question="细胞结构和光合作用有什么关系？" type="button">细胞结构</button>
-            <button data-question="遗传学问题怎么拆解？" type="button">遗传学</button>
-            <button class="js-soon" type="button" aria-label="添加标签">+</button>
-          </div>
-        </section>
-
-        <section class="side-section progress-section">
-          <div class="section-heading">
-            <h2>任务进度</h2>
-            <button class="text-button js-soon" type="button">查看全部</button>
-          </div>
-          <div class="progress-list">
-            <div class="progress-row"><span class="dot green"></span><span>生物必修1 知识点复习</span><b>68%</b><i><em style="width:68%"></em></i></div>
-            <div class="progress-row"><span class="dot blue"></span><span>期中复习计划</span><b>42%</b><i><em style="width:42%"></em></i></div>
-            <div class="progress-row"><span class="dot orange"></span><span>错题本整理</span><b>75%</b><i><em style="width:75%"></em></i></div>
           </div>
         </section>
 
         <footer class="side-actions">
           <button id="newChat" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-            新建会话
+            新建提问
           </button>
           <button id="exportChat" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
-            导出记录
+            导出结果
           </button>
         </footer>
       </aside>
@@ -113,26 +71,48 @@
       <main class="workspace">
         <header class="topbar">
           <div class="question-title">
-            <h1 id="pageQuestion">为什么光合作用需要光能？</h1>
-            <button class="icon-button js-soon" type="button" aria-label="编辑问题">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>
-            </button>
+            <h1 id="pageQuestion">向 AI 导师提问</h1>
           </div>
           <div class="top-actions">
-            <button id="settingsButton" class="pill-button" type="button">
+            <button id="settingsButton" class="pill-button config-button" type="button" aria-expanded="false" aria-controls="settingsPopover">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5A3.5 3.5 0 1 0 12 8a3.5 3.5 0 0 0 0 7.5z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2 3.4-.2-.1a1.7 1.7 0 0 0-2 .3 1.7 1.7 0 0 0-.8 1.7v.2H11v-.2a1.7 1.7 0 0 0-.8-1.7 1.7 1.7 0 0 0-2-.3l-.2.1-2-3.4.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1.1h-.2v-3.8h.2A1.7 1.7 0 0 0 6.4 9a1.7 1.7 0 0 0-.3-1.9L6 7l2-3.4.2.1a1.7 1.7 0 0 0 2-.3 1.7 1.7 0 0 0 .8-1.7V1.5h4v.2a1.7 1.7 0 0 0 .8 1.7 1.7 1.7 0 0 0 2 .3l.2-.1L20 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1.1h.2v3.8h-.2A1.7 1.7 0 0 0 19.4 15z"/></svg>
-              对比设置
+              <span>AI 配置</span>
+              <b id="modelBadge">读取中</b>
             </button>
-            <div class="avatar" aria-label="当前用户">
+            <div class="avatar" aria-label="当前学生">
               <span></span>
             </div>
           </div>
           <div class="settings-popover" id="settingsPopover" hidden>
-            <label>
-              <input id="liveMode" type="checkbox" checked />
-              <span>优先调用真实模型与知识库</span>
-            </label>
-            <p>默认执行正常提问回答；关闭后仅使用演示数据，便于快速预览界面。</p>
+            <form id="settingsForm" class="settings-form">
+              <strong>AI 调用配置</strong>
+              <label>
+                <span>API Base</span>
+                <input id="apiBaseInput" name="apiBase" type="url" autocomplete="off" placeholder="https://example.com/v1" />
+              </label>
+              <label>
+                <span>API Key</span>
+                <input id="apiKeyInput" name="apiKey" type="password" autocomplete="off" placeholder="留空使用本地 API.md" />
+              </label>
+              <label>
+                <span>Model</span>
+                <input id="modelInput" name="model" type="text" list="modelOptions" autocomplete="off" placeholder="输入模型名" />
+                <datalist id="modelOptions"></datalist>
+              </label>
+              <label>
+                <span>Timeout</span>
+                <input id="timeoutInput" name="timeout" type="number" min="5" max="600" step="5" />
+              </label>
+              <label class="toggle-row">
+                <input id="fallbackEnabled" name="fallbackEnabled" type="checkbox" checked />
+                <span>调用失败时显示模拟兜底</span>
+              </label>
+              <p id="settingsStatus" class="settings-status">正在读取配置</p>
+              <div class="settings-actions">
+                <button id="testSettings" class="soft-button" type="button">测试连接</button>
+                <button class="save-button" type="submit">保存配置</button>
+              </div>
+            </form>
           </div>
         </header>
 
@@ -141,7 +121,7 @@
             <div class="card-head">
               <div class="card-title">
                 <span class="spark blue-spark" aria-hidden="true"></span>
-                <h2>AI Baseline 回答</h2>
+                <h2>Baseline 直接回答</h2>
               </div>
               <div class="metrics" id="baselineMetrics"></div>
             </div>
@@ -164,7 +144,7 @@
               </div>
               <div class="metrics" id="oursMetrics"></div>
             </div>
-            <p class="agent-subtitle" id="agentSubtitle">由多个智能体协作完成 · 耗时 16.8 秒</p>
+            <p class="agent-subtitle" id="agentSubtitle">等待问题发送</p>
             <div class="agent-grid" id="agentGrid"></div>
             <div class="answer-content ours-content" id="oursAnswer"></div>
             <button class="extension-row js-soon" type="button">
@@ -177,10 +157,10 @@
         <section class="composer-shell" aria-label="问题输入区">
           <p class="composer-hint">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 4.8L19 10l-4.8 2.2L12 17l-2.2-4.8L5 10l4.8-2.2L12 3z"/></svg>
-            支持教育场景问答、知识追踪、个性化反馈，按 Enter 发送，Shift + Enter 换行
+            输入问题后按 Enter 发送，Shift + Enter 换行
           </p>
           <div class="composer">
-            <textarea id="questionInput" maxlength="2000" rows="3" placeholder="请输入你的问题...">为什么光合作用需要光能？</textarea>
+            <textarea id="questionInput" maxlength="2000" rows="3" placeholder="请输入你的问题..."></textarea>
             <div class="composer-actions">
               <div class="tool-actions">
                 <button class="soft-button js-soon" type="button">

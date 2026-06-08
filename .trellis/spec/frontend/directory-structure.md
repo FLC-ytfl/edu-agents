@@ -47,28 +47,38 @@ src/
 ### 2. Signatures
 - CLI: `python -m edu_agents ui --host 127.0.0.1 --port 8000`.
 - Static files: `GET /`, `GET /index.html`, and `GET /static/<asset>`.
+- Config API: `GET /api/config`.
+- Connection test API: `POST /api/test`.
 - Answer API: `POST /api/answer`.
 
 ### 3. Contracts
-- Request JSON: `{"question": string, "live": boolean}`.
+- Answer request JSON: `{"question": string, "settings": UiSettings}`.
+- `UiSettings` may contain `apiBase`, `apiKey`, `model`, `timeout`, and `fallbackEnabled`.
 - `question` is required, trimmed, non-empty, and limited to 2000 characters.
-- `live=true` attempts the real baseline and multi-agent QA pipeline through `API.md` and the knowledge base.
-- `live=false` returns deterministic demo data for first-screen preview.
-- Response includes `mode`, `question`, `baseline`, and `ours`. If live calls fail, response mode must be `demo_fallback` and include `error`.
+- Every user-submitted request must attempt the real baseline and multi-agent QA pipeline through request-scoped settings, `API.md`, and the knowledge base.
+- Response includes `mode`, `question`, `baseline`, and `ours`.
+- Successful real calls use `mode="live"`. Partial multi-agent failures use `mode="partial"`. Upstream or configuration failures use either `mode="live_error"` or explicit `mode="simulated_fallback"` based on `fallbackEnabled`.
+- The UI must not render canned demo answers as real model output.
+- `/api/config` may expose API Base and model defaults, but must never return the API key value.
+- The student-facing first screen must not prefill sample questions or historical example prompts.
+- If no judge score is available, the UI must show call status and route labels, not fabricated accuracy/completeness scores.
 
 ### 4. Validation & Error Matrix
 - Empty question -> reject with `QaError`.
-- Missing API config, missing index, disabled live mode, or upstream HTTP failure -> return `demo_fallback` rather than crashing the UI.
+- Missing API config, missing index, disabled live mode, or upstream HTTP failure -> return `live_error` or explicit `simulated_fallback` with an error reason.
+- Missing knowledge base after Baseline succeeds -> keep the real Baseline answer and return a partial multi-agent error.
 - Unknown route -> JSON `404`.
 - Unimplemented controls such as attachment and voice input -> toast: `系统正在完善，请稍后展示。`.
 
 ### 5. Good/Base/Bad Cases
-- Good: First screen uses demo data, but user-initiated send defaults to `live=true`.
+- Good: First screen shows a ready state; user-initiated send always calls the real QA endpoint.
 - Base: A simple static UI can live in `edu_agents/web/` with no package manager.
 - Bad: Hard-coding every visible answer so the question input never reaches `/api/answer`.
+- Bad: Echoing API keys from `/api/config`, answer JSON, exported results, docs, or tests.
+- Bad: Preloading sample questions such as textbook examples into the student input field.
 
 ### 6. Tests Required
-- Unit tests cover demo payload shape, live fallback behavior, empty question validation, and the frontend default for live QA.
+- Unit tests cover settings payloads, key redaction, explicit fallback behavior, empty question validation, and the absence of stale demo-mode frontend paths.
 - Smoke test `GET /` and `POST /api/answer` before delivery.
 
 ### 7. Wrong vs Correct
@@ -82,7 +92,7 @@ fetch("/api/answer", { body: JSON.stringify({ question, live: false }) });
 fetch("/api/answer", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ question, live: shouldUseLiveQa() }),
+  body: JSON.stringify({ question, settings: state.settings }),
 });
 ```
 </spec-entry>

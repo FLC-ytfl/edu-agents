@@ -6,3 +6,9 @@ qa-results/
 .venv/
 __pycache__/
 *.py[cod]
+
+.agents/
+.codex/
+.trellis/
+AGENTS.md
+Tasks.md

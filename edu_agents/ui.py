@@ -10,9 +10,9 @@ from pathlib import Path
 from typing import Any
 
 from .qa.agents import baseline_answer, ours_answer
-from .qa.client import create_client
+from .qa.client import OpenAIChatClient, read_chat_config
 from .qa.constants import BASELINE_MODEL, DEFAULT_INDEX_PATH, DEFAULT_SEGMENTS_PATH
-from .qa.models import QaError, StudentQuestion
+from .qa.models import ChatConfig, QaError, StudentQuestion
 
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
@@ -23,11 +23,27 @@ class UiConfig:
     host: str = "127.0.0.1"
     port: int = 8000
     api_file: Path = Path("API.md")
-    model: str = BASELINE_MODEL
+    model: str = ""
     index_path: Path = DEFAULT_INDEX_PATH
     segments_path: Path = DEFAULT_SEGMENTS_PATH
     timeout: float = 180.0
     allow_live: bool = True
+
+
+@dataclass(frozen=True)
+class UiRequestSettings:
+    api_base: str = ""
+    api_key: str = ""
+    model: str = ""
+    timeout: float | None = None
+    fallback_enabled: bool = True
+
+
+@dataclass(frozen=True)
+class UiRuntime:
+    chat_config: ChatConfig
+    model: str
+    timeout: float
 
 
 def add_ui_parser(subparsers) -> None:
@@ -35,11 +51,10 @@ def add_ui_parser(subparsers) -> None:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--api-file", type=Path, default=Path("API.md"))
-    parser.add_argument("--model", default=BASELINE_MODEL)
+    parser.add_argument("--model", default="")
     parser.add_argument("--index", type=Path, default=DEFAULT_INDEX_PATH)
     parser.add_argument("--segments", type=Path, default=DEFAULT_SEGMENTS_PATH)
     parser.add_argument("--timeout", type=float, default=180.0)
-    parser.add_argument("--no-live", action="store_true", help="Disable live model calls from the UI.")
 
 
 def handle_ui_command(args) -> bool:
@@ -53,7 +68,6 @@ def handle_ui_command(args) -> bool:
         index_path=args.index,
         segments_path=args.segments,
         timeout=args.timeout,
-        allow_live=not args.no_live,
     )
     run_ui_server(config)
     return True
@@ -71,152 +85,263 @@ def run_ui_server(config: UiConfig) -> None:
         server.server_close()
 
 
-def build_ui_answer(question: str, config: UiConfig | None = None, live: bool = False) -> dict[str, Any]:
+def build_ui_answer(
+    question: str,
+    config: UiConfig | None = None,
+    settings: UiRequestSettings | None = None,
+) -> dict[str, Any]:
     config = config or UiConfig()
+    settings = settings or UiRequestSettings()
     normalized = _normalize_question(question)
-    if live:
-        try:
-            return _build_live_answer(normalized, config)
-        except Exception as exc:
-            payload = _build_demo_answer(normalized)
-            payload["mode"] = "demo_fallback"
-            payload["error"] = str(exc)
-            return payload
-    return _build_demo_answer(normalized)
+    try:
+        return _build_live_answer(normalized, config, settings)
+    except Exception as exc:
+        if settings.fallback_enabled:
+            return _build_simulated_answer(normalized, exc)
+        return _build_live_error_answer(normalized, exc)
 
 
-def _build_live_answer(question: str, config: UiConfig) -> dict[str, Any]:
+def build_ui_config_payload(config: UiConfig | None = None) -> dict[str, Any]:
+    config = config or UiConfig()
+    chat_config = _read_optional_chat_config(config.api_file)
+    models = list(chat_config.models) if chat_config else []
+    model = _resolve_model(config.model, chat_config)
+    return {
+        "apiBase": chat_config.api_base if chat_config else "",
+        "model": model,
+        "models": models or ([model] if model else []),
+        "timeout": config.timeout,
+        "hasApiKey": bool(chat_config and chat_config.api_key),
+        "indexReady": config.index_path.exists(),
+        "segmentsReady": config.segments_path.exists(),
+    }
+
+
+def test_ui_settings(config: UiConfig, settings: UiRequestSettings) -> dict[str, Any]:
+    try:
+        runtime = _resolve_runtime(config, settings)
+        client = OpenAIChatClient(runtime.chat_config, timeout=min(runtime.timeout, 45.0), max_retries=0)
+        content = client.chat(
+            runtime.model,
+            [
+                {"role": "system", "content": "你是连接测试助手，只返回一句简短中文。"},
+                {"role": "user", "content": "请确认教育智能体 UI 的模型连接可用。"},
+            ],
+        )
+        return {"ok": True, "model": runtime.model, "message": content.strip()[:240]}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+def _build_live_answer(question: str, config: UiConfig, settings: UiRequestSettings) -> dict[str, Any]:
     if not config.allow_live:
         raise QaError("Live model calls are disabled for this UI server.")
-    if not config.api_file.exists():
-        raise QaError(f"API config is missing: {config.api_file}")
-    if not config.index_path.exists() or not config.segments_path.exists():
-        raise QaError("Knowledge base index or segments file is missing.")
 
     started = time.perf_counter()
-    client = create_client(config.api_file, config.timeout)
+    runtime = _resolve_runtime(config, settings)
+    client = OpenAIChatClient(runtime.chat_config, timeout=runtime.timeout, max_retries=1)
     student_question = _student_question(question)
-    baseline = baseline_answer(client, config.model, student_question)
-    ours = ours_answer(
-        client,
-        config.model,
-        student_question,
-        config.index_path,
-        config.segments_path,
-        hit_limit=3,
-        neighbor_window=1,
-    )
+    baseline = baseline_answer(client, runtime.model, student_question)
     elapsed = max(time.perf_counter() - started, 0.1)
     payload = _base_payload(question, "live")
+    payload["model"] = runtime.model
     payload["baseline"] = {
-        "metrics": _baseline_metrics(),
+        "metrics": [
+            {"label": "链路", "value": "Baseline"},
+            {"label": "状态", "value": "完成"},
+            {"label": "模型", "value": runtime.model},
+        ],
         "answer": str(baseline.get("answer") or "").strip(),
         "sections": [],
     }
-    payload["ours"] = {
-        "metrics": _ours_metrics(),
-        "answer": str(ours.get("answer") or "").strip(),
-        "elapsed": f"{elapsed:.1f} 秒",
-        "agents": _agent_steps(elapsed),
-        "summary": str(ours.get("answer") or "").strip(),
-        "details": [],
-        "extension": "可以继续追问：这个解释和视频中的哪个片段最相关？",
-    }
-    return payload
 
-
-def _build_demo_answer(question: str) -> dict[str, Any]:
-    payload = _base_payload(question, "demo")
-    if _is_photosynthesis_question(question):
-        payload["baseline"] = {
-            "metrics": _baseline_metrics(),
-            "answer": "光合作用需要光能，主要是因为光能为光合作用的光反应提供能量，驱动水的分解和 ATP、NADPH 的生成，从而为暗反应提供必要的物质和能量。",
-            "sections": [
-                {
-                    "title": "要点说明",
-                    "bullets": [
-                        "光能被叶绿素吸收以后，激发电子跃迁，驱动光反应的进行。",
-                        "光反应中，水在光能作用下被分解，释放氧气，并生成 ATP 和 NADPH。",
-                        "ATP 和 NADPH 为暗反应提供能量和还原剂，用于固定 CO₂、合成有机物。",
-                    ],
-                },
-                {
-                    "title": "关键过程（光反应）",
-                    "formulas": [
-                        "2H₂O + 光能 → O₂ + 4H⁺ + 4e⁻",
-                        "ADP + Pi + 能量 → ATP",
-                        "NADP⁺ + 2e⁻ + H⁺ → NADPH",
-                    ],
-                },
-                {
-                    "title": "总结",
-                    "body": "没有光能，光反应无法进行，ATP 和 NADPH 无法生成，暗反应也就无法持续，光合作用因此不能完成。",
-                },
-            ],
-        }
+    try:
+        if not config.index_path.exists() or not config.segments_path.exists():
+            raise QaError("Knowledge base index or segments file is missing.")
+        ours = ours_answer(
+            client,
+            runtime.model,
+            student_question,
+            config.index_path,
+            config.segments_path,
+            hit_limit=3,
+            neighbor_window=1,
+        )
         payload["ours"] = {
-            "metrics": _ours_metrics(),
-            "answer": "",
-            "elapsed": "16.8 秒",
-            "agents": _agent_steps(16.8),
-            "summary": "光合作用需要光能，直接原因是光能驱动光反应中的电子激发与传递，促使水的光解、ATP 与 NADPH 的生成，为暗反应提供能量与还原力，最终实现 CO₂ 的固定与有机物的合成。",
-            "details": [
-                {
-                    "title": "光能吸收与电子激发",
-                    "body": "叶绿素吸收光子后，电子从基态跃迁到激发态，进入电子传递链。",
-                },
-                {
-                    "title": "水的光解与氧气释放",
-                    "body": "在光系统 II 中，水被分解：2H₂O → O₂ + 4H⁺ + 4e⁻，电子用于补充光系统的电子损失，H⁺ 参与形成质子梯度。",
-                },
-                {
-                    "title": "ATP 与 NADPH 的生成",
-                    "body": "电子传递产生的能量用于合成 ATP；电子最终传递给 NADP⁺，生成 NADPH。",
-                },
-                {
-                    "title": "暗反应的能量与还原力来源",
-                    "body": "ATP 为碳反应提供能量，NADPH 提供还原力，驱动 CO₂ 还原为有机物。",
-                },
+            "metrics": [
+                {"label": "链路", "value": "多智能体"},
+                {"label": "状态", "value": "完成"},
+                {"label": "模型", "value": runtime.model},
             ],
-            "extension": "继续想一想：如果只有 CO₂ 和水，但没有光照，暗反应为什么也难以持续？",
+            "answer": str(ours.get("answer") or "").strip(),
+            "elapsed": f"{elapsed:.1f} 秒",
+            "agents": _agent_steps(elapsed),
+            "summary": str(ours.get("answer") or "").strip(),
+            "details": [],
+            "extension": "可以继续追问：这个解释和视频中的哪个片段最相关？",
         }
         return payload
+    except Exception as exc:
+        payload["mode"] = "partial"
+        payload["error"] = str(exc)
+        payload["ours"] = _build_ours_error(str(exc), elapsed, runtime.model)
+        return payload
 
+
+def _resolve_runtime(config: UiConfig, settings: UiRequestSettings) -> UiRuntime:
+    file_config = _read_optional_chat_config(config.api_file)
+    api_base = (settings.api_base or (file_config.api_base if file_config else "")).strip().rstrip("/")
+    api_key = (settings.api_key or (file_config.api_key if file_config else "")).strip()
+    model = _resolve_model(settings.model or config.model, file_config)
+    timeout = settings.timeout if settings.timeout is not None else config.timeout
+    if not api_base:
+        raise QaError("API Base is missing. Please configure it in the top-right AI settings.")
+    if not api_key:
+        raise QaError("API Key is missing. Please configure it in the top-right AI settings or API.md.")
+    if not model:
+        raise QaError("Model is missing. Please configure a model in the top-right AI settings.")
+    if timeout <= 0:
+        raise QaError("Timeout must be greater than 0 seconds.")
+    return UiRuntime(
+        chat_config=ChatConfig(api_base=api_base, api_key=api_key, models=(model,)),
+        model=model,
+        timeout=min(timeout, 600.0),
+    )
+
+
+def _read_optional_chat_config(path: Path) -> ChatConfig | None:
+    try:
+        return read_chat_config(path) if path.exists() else None
+    except QaError:
+        return None
+
+
+def _resolve_model(override: str, file_config: ChatConfig | None) -> str:
+    if override.strip():
+        return override.strip().rstrip(",，")
+    if file_config and file_config.models:
+        return file_config.models[0]
+    return BASELINE_MODEL
+
+
+def _build_ours_error(error: str, elapsed: float, model: str) -> dict[str, Any]:
+    return {
+        "metrics": [
+            {"label": "链路", "value": "多智能体"},
+            {"label": "状态", "value": "部分失败"},
+            {"label": "模型", "value": model},
+        ],
+        "elapsed": f"{elapsed:.1f} 秒",
+        "agents": [
+            {"name": "规划 Agent", "duration": "-", "status": "未执行", "description": "Baseline 已完成，但多智能体链路未能启动。"},
+            {"name": "检索 Agent", "duration": "-", "status": "失败", "description": "知识库或模型调用未返回可用上下文。"},
+            {"name": "回答 Agent", "duration": "-", "status": "未执行", "description": "缺少检索上下文，未生成多智能体回答。"},
+            {"name": "检查 Agent", "duration": "-", "status": "未执行", "description": "未收到多智能体回答，无法检查。"},
+        ],
+        "summary": f"多智能体链路暂时不可用：{error}",
+        "details": [
+            {
+                "title": "当前可用结果",
+                "body": "Baseline 已返回真实模型回答；多智能体链路需要知识库索引和模型服务同时可用。",
+            }
+        ],
+        "extension": "",
+    }
+
+
+def _build_live_error_answer(question: str, exc: Exception) -> dict[str, Any]:
+    error = str(exc)
+    payload = _base_payload(question, "live_error")
+    payload["error"] = error
     payload["baseline"] = {
-        "metrics": _baseline_metrics(),
-        "answer": f"这个问题可以先从概念定义入手。对于“{question}”，直接回答通常会先给出结论，再补充原因和例子。",
+        "metrics": [
+            {"label": "调用状态", "value": "失败"},
+            {"label": "模式", "value": "真实"},
+        ],
+        "answer": f"真实 Baseline 调用失败：{error}",
         "sections": [
             {
-                "title": "要点说明",
+                "title": "处理建议",
                 "bullets": [
-                    "先确认题目涉及的是定义、条件、过程还是应用场景。",
-                    "再把关键变量或条件列出来，观察它们之间的关系。",
-                    "最后用一个反例或变化条件检验结论是否成立。",
+                    "确认右上角 AI 配置中的 API Base、API Key 和模型名可用。",
+                    "如果上游模型临时返回 502 或超时，请更换模型或稍后重试。",
+                    "需要持续可用的展示效果时，可以启用模拟兜底。",
                 ],
             }
         ],
     }
     payload["ours"] = {
-        "metrics": _ours_metrics(),
+        "metrics": [
+            {"label": "调用状态", "value": "失败"},
+            {"label": "模式", "value": "真实"},
+        ],
         "answer": "",
-        "elapsed": "12.6 秒",
-        "agents": _agent_steps(12.6),
-        "summary": f"可以先不急着要最终答案。请你先判断：“{question}”更像是在问定义、因果机制，还是条件变化？把它拆成一个更小的问题后，再回到视频片段中找对应的关键词。",
+        "elapsed": "调用失败",
+        "agents": [
+            {"name": "规划 Agent", "duration": "-", "status": "调用失败", "description": "真实模型调用失败，未能完成问题拆解。"},
+            {"name": "检索 Agent", "duration": "-", "status": "未执行", "description": "等待真实模型恢复后再检索视频上下文。"},
+            {"name": "回答 Agent", "duration": "-", "status": "未执行", "description": "未收到视频上下文，无法生成回答。"},
+            {"name": "检查 Agent", "duration": "-", "status": "未执行", "description": "未收到真实回答，无法检查。"},
+        ],
+        "summary": f"真实多智能体调用失败：{error}",
         "details": [
             {
-                "title": "定位问题类型",
-                "body": "先标出题目中的核心名词和变化词，判断困惑点来自概念不清、公式含义还是过程顺序。",
+                "title": "为什么没有真实回答",
+                "body": "当前页面已经向后端发起真实 QA 请求，但上游模型服务没有返回可用答案，因此没有展示演示答案冒充真实结果。",
             },
             {
-                "title": "回到视频上下文",
-                "body": "优先寻找教师讲解该知识点时使用的定义、板书公式和例题步骤，避免脱离视频扩展。",
-            },
-            {
-                "title": "形成启发式回答",
-                "body": "先给学生一个可操作的思考方向，再给必要解释，最后用追问帮助学生检查理解。",
+                "title": "下一步",
+                "body": "请检查右上角 AI 配置、API.md 和上游模型服务状态；服务恢复后再次发送即可得到真实回答。",
             },
         ],
-        "extension": "你可以继续追问：这个知识点能不能用一个生活例子解释？",
+        "extension": "",
+    }
+    return payload
+
+
+def _build_simulated_answer(question: str, exc: Exception) -> dict[str, Any]:
+    subject = _infer_subject(question)
+    knowledge_point = _infer_knowledge_point(question)
+    error = str(exc)
+    payload = _base_payload(question, "simulated_fallback")
+    payload["error"] = error
+    payload["baseline"] = {
+        "metrics": [
+            {"label": "链路", "value": "Baseline"},
+            {"label": "状态", "value": "模拟兜底"},
+        ],
+        "answer": (
+            f"真实调用暂时失败：{error}\n\n"
+            f"本地模拟回答：你问的是“{question}”。可以先把它归到{subject}中的“{knowledge_point}”问题。"
+            "解题时先确认概念定义，再找题目给出的条件，最后说明条件变化会怎样影响结论。"
+            "如果你卡住了，可以先用一句话写出你认为最关键的关系式或因果关系，再逐步补充例子。"
+        ),
+        "sections": [],
+    }
+    payload["ours"] = {
+        "metrics": [
+            {"label": "链路", "value": "多智能体"},
+            {"label": "状态", "value": "模拟兜底"},
+        ],
+        "answer": "",
+        "elapsed": "模拟生成",
+        "agents": [
+            {"name": "规划 Agent", "duration": "0.1s", "status": "模拟", "description": f"识别为{subject}问题，核心知识点是{knowledge_point}。"},
+            {"name": "检索 Agent", "duration": "0.1s", "status": "模拟", "description": "真实知识库调用失败时，用本地规则生成临时学习路径。"},
+            {"name": "回答 Agent", "duration": "0.1s", "status": "模拟", "description": "先给概念抓手，再给可执行的思考步骤。"},
+            {"name": "检查 Agent", "duration": "0.1s", "status": "模拟", "description": "标记为模拟结果，避免冒充真实模型回答。"},
+        ],
+        "summary": (
+            f"真实调用失败后已展示模拟兜底。建议围绕“{knowledge_point}”追问："
+            "这个概念的定义是什么、题目条件是什么、结论为什么成立。"
+        ),
+        "details": [
+            {
+                "title": "结果类型",
+                "body": "这是本地模拟兜底，不是上游模型的真实回答；右上角配置可关闭该兜底。",
+            }
+        ],
+        "extension": "",
     }
     return payload
 
@@ -226,6 +351,9 @@ def _make_handler(config: UiConfig):
         server_version = "EduAgentsUI/1.0"
 
         def do_GET(self) -> None:
+            if self.path == "/api/config":
+                self._send_json(build_ui_config_payload(config))
+                return
             if self.path in {"/", "/index.html"}:
                 self._send_file(WEB_DIR / "index.html", "text/html; charset=utf-8")
                 return
@@ -238,14 +366,17 @@ def _make_handler(config: UiConfig):
             self._send_json({"error": "Not found"}, HTTPStatus.NOT_FOUND)
 
         def do_POST(self) -> None:
-            if self.path != "/api/answer":
+            if self.path not in {"/api/answer", "/api/test"}:
                 self._send_json({"error": "Not found"}, HTTPStatus.NOT_FOUND)
                 return
             try:
                 payload = json.loads(self.rfile.read(_content_length(self)).decode("utf-8"))
+                settings = _settings_from_payload(payload)
+                if self.path == "/api/test":
+                    self._send_json(test_ui_settings(config, settings))
+                    return
                 question = str(payload.get("question") or "")
-                live = bool(payload.get("live"))
-                self._send_json(build_ui_answer(question, config, live=live))
+                self._send_json(build_ui_answer(question, config, settings))
             except Exception as exc:
                 self._send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
 
@@ -269,6 +400,37 @@ def _make_handler(config: UiConfig):
             self.wfile.write(data)
 
     return UiRequestHandler
+
+
+def _settings_from_payload(payload: dict[str, Any]) -> UiRequestSettings:
+    raw = payload.get("settings")
+    settings = raw if isinstance(raw, dict) else {}
+    return UiRequestSettings(
+        api_base=str(settings.get("apiBase") or "").strip(),
+        api_key=str(settings.get("apiKey") or "").strip(),
+        model=str(settings.get("model") or "").strip(),
+        timeout=_optional_timeout(settings.get("timeout")),
+        fallback_enabled=_optional_bool(settings.get("fallbackEnabled"), True),
+    )
+
+
+def _optional_timeout(value: Any) -> float | None:
+    if value in (None, ""):
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError) as exc:
+        raise QaError("Timeout must be a number.") from exc
+
+
+def _optional_bool(value: Any, default: bool) -> bool:
+    if isinstance(value, bool):
+        return value
+    if value in (None, ""):
+        return default
+    if isinstance(value, str):
+        return value.strip().lower() not in {"false", "0", "no", "off"}
+    return bool(value)
 
 
 def _base_payload(question: str, mode: str) -> dict[str, Any]:
@@ -312,8 +474,6 @@ def _infer_knowledge_point(question: str) -> str:
     return "学生即时问题"
 
 
-def _is_photosynthesis_question(question: str) -> bool:
-    return any(token in question for token in ("光合作用", "光能", "ATP", "NADPH", "叶绿素"))
 
 
 def _normalize_question(question: str) -> str:
@@ -323,22 +483,6 @@ def _normalize_question(question: str) -> str:
     if len(normalized) > 2000:
         raise QaError("Question exceeds 2000 characters.")
     return normalized
-
-
-def _baseline_metrics() -> list[dict[str, Any]]:
-    return [
-        {"label": "准确性", "value": 78},
-        {"label": "完整度", "value": 72},
-        {"label": "推理深度", "value": 68},
-    ]
-
-
-def _ours_metrics() -> list[dict[str, Any]]:
-    return [
-        {"label": "准确性", "value": 95},
-        {"label": "完整度", "value": 92},
-        {"label": "推理深度", "value": 90},
-    ]
 
 
 def _agent_steps(total_seconds: float) -> list[dict[str, Any]]:
@@ -351,22 +495,26 @@ def _agent_steps(total_seconds: float) -> list[dict[str, Any]]:
         {
             "name": "规划 Agent",
             "duration": durations_text[0],
-            "description": "理解问题，拆解为机制、能量转化、物质生成关系",
+            "status": "已完成",
+            "description": "分析学生问题，拆解知识点与困惑类型。",
         },
         {
             "name": "检索 Agent",
             "duration": durations_text[1],
-            "description": "检索视频资料，筛选与问题相关的关键片段",
+            "status": "已完成",
+            "description": "检索视频知识库，筛选相关上下文片段。",
         },
         {
-            "name": "评估 Agent",
+            "name": "回答 Agent",
             "duration": durations_text[2],
-            "description": "检查准确性、相关性、启发性与难度匹配",
+            "status": "已完成",
+            "description": "基于检索上下文生成启发式回答。",
         },
         {
-            "name": "汇总 Agent",
+            "name": "检查 Agent",
             "duration": durations_text[3],
-            "description": "整合结论，生成结构化答案与拓展追问",
+            "status": "已完成",
+            "description": "检查回答是否贴合视频、准确且具启发性。",
         },
     ]
 

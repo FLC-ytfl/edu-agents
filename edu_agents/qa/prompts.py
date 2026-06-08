@@ -1,6 +1,5 @@
 BASELINE_SYSTEM_PROMPT = (
     "你是一个中文教学问答助手。直接回答学生问题，保持简洁清楚。"
-    "这是 baseline，不要使用外部视频上下文，也不要声称看过视频。"
 )
 
 ANALYST_SYSTEM_PROMPT = """
